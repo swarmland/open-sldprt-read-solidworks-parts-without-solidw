@@ -5,6 +5,14 @@ Open .SLDPRT: read SolidWorks parts without SolidWorks: A standalone open-source
 
 Use Node.js 18 or newer and run `npm ci`. The library accepts native part bytes and returns STEP text. Conversion runs locally. Unsupported geometry or unreadable input can raise an error.
 
+From the checkout, convert a file to STEP with:
+
+```sh
+node bin/open-sldprt.js part.SLDPRT > part.step
+```
+
+Use `-` to read native bytes from standard input. The command writes diagnostics to standard error and returns a nonzero exit code on failure. The library API is also available:
+
 ```js
 const fs = require("node:fs");
 const { exportStep } = require("./");

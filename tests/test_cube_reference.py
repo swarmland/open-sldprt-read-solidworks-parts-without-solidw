@@ -77,8 +77,7 @@ class CubeReferenceTest(unittest.TestCase):
             output = Path(directory) / "converted.step"
             # Only native bytes travel into the converter process.
             result = subprocess.run(
-                ["node", "-e", "process.stdout.write(require(process.argv[1]).exportStep("
-                 "require('node:fs').readFileSync(0)))", str(self.fixture.parents[2])],
+                ["node", self.fixture.parents[2] / "bin/open-sldprt.js", "-"],
                 input=(self.fixture / "model.SLDPRT").read_bytes(),
                 cwd=directory, capture_output=True, check=True,
             )
