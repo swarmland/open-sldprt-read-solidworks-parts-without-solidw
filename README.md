@@ -42,7 +42,7 @@ Pass `--probe-mm X Y Z` once per model-space coordinate to classify that point i
 
 Some STEP references include detached construction geometry alongside a single solid. For a comparison scoped to that solid, run `python scripts/verify_pair.py --allow-reference-wireframe part.SLDPRT reference.step`. The report identifies the scope and counts omitted reference edges, wires and vertices. It still checks the entire native export. Multiple reference solids, face or shell siblings, and multiple transfer roots produce an input error. The default command and batch corpus verifier require a single solid without sibling geometry.
 
-For byte offsets and field meanings, see the [SolidWorks 2022 geometry stream record](docs/sw2022-partition-record.md) and the [worked SolidWorks 2011 compound-file example](docs/sw2011-partition-record.md).
+The [Parasolid transmit header](docs/parasolid-transmit-header.md) shows how to read the schema identifier from the first inflated partition on three releases. For outer-container offsets, see the [SolidWorks 2022 geometry stream record](docs/sw2022-partition-record.md) and the [worked SolidWorks 2011 compound-file example](docs/sw2011-partition-record.md).
 
 To review an entire local corpus, run `python scripts/verify_corpus.py tests/fixtures`. Each immediate subdirectory is one case and must contain `model.SLDPRT` and `model.step`. The report retains every pair's deltas and distinguishes mismatches (exit 1) from processing errors (exit 2). It continues after either and exits 0 when every pair passes.
 
