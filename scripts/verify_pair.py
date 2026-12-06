@@ -1,0 +1,106 @@
+"""Compare a native SLDPRT export with a one-solid STEP reference in millimetres."""
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from OCP.Bnd import Bnd_Box
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+from OCP.BRepBndLib import BRepBndLib
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepGProp import BRepGProp
+from OCP.GProp import GProp_GProps
+from OCP.IFSelect import IFSelect_RetDone
+from OCP.STEPControl import STEPControl_Reader
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
+from OCP.TopExp import TopExp
+from OCP.TopTools import TopTools_IndexedMapOfShape
+
+ROOT = Path(__file__).resolve().parents[1]
+LENGTH_TOL_MM = 1e-6
+VOLUME_TOL_MM3 = 1e-6
+
+
+def load_step(path):
+    reader = STEPControl_Reader()
+    if reader.ReadFile(str(path)) != IFSelect_RetDone:
+        raise ValueError(f"Unable to read STEP file {path}")
+    reader.SetSystemLengthUnit(1.0)
+    if reader.NbRootsForTransfer() != 1 or reader.TransferRoots() != 1:
+        raise ValueError(f"Expected one transferable root in {path}")
+    shape = reader.OneShape()
+    if shape.IsNull() or not BRepCheck_Analyzer(shape).IsValid():
+        raise ValueError(f"Invalid shape in {path}")
+    return shape
+
+
+def volume(shape):
+    properties = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, properties)
+    return properties.Mass()
+
+
+def properties(shape):
+    counts = {}
+    for name, kind in (("solids", TopAbs_SOLID), ("faces", TopAbs_FACE), ("edges", TopAbs_EDGE)):
+        entities = TopTools_IndexedMapOfShape()
+        TopExp.MapShapes_s(shape, kind, entities)
+        counts[name] = entities.Extent()
+    if counts["solids"] != 1:
+        raise ValueError("Expected exactly one solid")
+    bounds = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape, bounds, False, False)
+    return {"bounds_mm": bounds.Get(), "volume_mm3": volume(shape), "counts": counts}
+
+
+def difference_volume(source, other):
+    operation = BRepAlgoAPI_Cut(source, other)
+    if not operation.IsDone():
+        raise ValueError("Boolean difference failed")
+    result = operation.Shape()
+    if result.IsNull() or not BRepCheck_Analyzer(result).IsValid():
+        raise ValueError("Invalid Boolean difference")
+    return volume(result)
+
+
+def compare(native, reference):
+    with tempfile.TemporaryDirectory() as directory:
+        output = Path(directory) / "converted.step"
+        with native.open("rb") as source, output.open("wb") as target:
+            subprocess.run(
+                ["node", "-e", "process.stdout.write(require(process.argv[1]).exportStep("
+                 "require('node:fs').readFileSync(0)))", str(ROOT)],
+                stdin=source, stdout=target, cwd=directory, check=True,
+            )
+        actual_shape = load_step(output)
+    expected_shape = load_step(reference)
+    actual, expected = properties(actual_shape), properties(expected_shape)
+    bounds_delta = [a - b for a, b in zip(actual["bounds_mm"], expected["bounds_mm"], strict=True)]
+    volume_delta = actual["volume_mm3"] - expected["volume_mm3"]
+    extra = difference_volume(actual_shape, expected_shape)
+    missing = difference_volume(expected_shape, actual_shape)
+    passed = (all(abs(d) <= LENGTH_TOL_MM for d in bounds_delta)
+              and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, extra, missing))
+              and actual["counts"] == expected["counts"])
+    return {
+        "passed": passed, "export": actual, "reference": expected,
+        "bounds_delta_mm": bounds_delta, "volume_delta_mm3": volume_delta,
+        "extra_mm3": extra, "missing_mm3": missing,
+        "tolerances": {"length_mm": LENGTH_TOL_MM, "volume_mm3": VOLUME_TOL_MM3, "counts": 0},
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("native", type=Path)
+    parser.add_argument("reference", type=Path)
+    args = parser.parse_args()
+    try:
+        report = compare(args.native, args.reference)
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
+        print(json.dumps({"passed": False, "error": str(error)}))
+        sys.exit(2)
+    print(json.dumps(report, allow_nan=False))
+    sys.exit(0 if report["passed"] else 1)

@@ -17,3 +17,13 @@ The native geometry reader and STEP writer come from the pinned Apache-2.0 depen
 Run `npm test` for the byte-input API and follow the [fixture instructions](tests/fixtures/sw2022-cube/README.md) to verify the exported solid against the SolidWorks STEP reference.
 
 Run `npm run --silent benchmark` after `npm ci` to benchmark the largest paired native fixture. The JSON report identifies the input by size and SHA-256. Each of three fresh Node processes times only the conversion and reports its whole-process peak resident memory in KiB. Use the reported Node version and operating system when comparing runs. This command needs only the converter's runtime dependencies.
+
+## Compare a native part with its STEP reference
+
+With the Node dependencies and the [Python verification dependency](tests/fixtures/sw2022-cube/README.md) installed, run:
+
+```sh
+python scripts/verify_pair.py part.SLDPRT reference.step
+```
+
+This command compares one solid in model coordinates. Its JSON report gives six signed bounding-box deltas in mm, signed volume delta in mm³, unique topology counts, and the volumes of material missing from or added to the export. Length tolerance is 1e-6 mm, volume tolerance is 1e-6 mm³, and counts must match exactly. Exit codes are 0 for a match, 1 for a geometric mismatch, and 2 for an input or processing error.
