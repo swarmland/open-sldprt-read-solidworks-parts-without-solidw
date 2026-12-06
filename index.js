@@ -30,4 +30,15 @@ function inspectPart(part) {
   };
 }
 
-module.exports = { exportStep, inspectPart };
+/** Return native cylindrical supporting surfaces in model-space millimetres. */
+function readCylindricalFaces(part) {
+  const { faces } = readNativeModel(part);
+  return faces.filter(({ surface }) => surface.type === "cylinder").map(({ id, surface }) => ({
+    faceId: id,
+    axisPointMm: surface.p.map((metres) => metres * 1000),
+    axisDirection: [...surface.a],
+    radiusMm: surface.r * 1000,
+  }));
+}
+
+module.exports = { exportStep, inspectPart, readCylindricalFaces };
