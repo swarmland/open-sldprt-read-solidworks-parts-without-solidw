@@ -52,6 +52,18 @@ The verifier converts STEP length units to millimetres before comparison. An inc
 
 The **Verify geometry** workflow also checks both complete pinned corpora on Ubuntu. The run's `paired-step-SW2011` and `paired-step-SW2022` artifacts contain the individual bounds, volume, topology and Boolean difference measurements. Inspect the report for a failed comparison to identify the fixture and its measured deltas.
 
+### Cylindrical face boundaries
+
+The default writer follows the seam convention of the controlled SolidWorks STEP exports. Some independent STEP references keep a cylindrical patch as one face when its boundary already consists of two axial lines and two circular arcs. To request that representation, call `exportStep(bytes, { preserveTrimmedCylinders: true })` or pass `--preserve-trimmed-cylinders` before the CLI input. Fully wrapped cylinders still receive seams. Models that require fitted curves, fitted surfaces or tolerant-edge handling use the standard writer.
+
+For the NIST FTC-09 plate, the alternate representation matches the nominal solid with 158 faces and 454 edges. Reproduce the comparison from the checkout:
+
+```sh
+python scripts/verify_pair.py --allow-reference-wireframe --preserve-trimmed-cylinders \
+  tests/native-fixtures/nist-sw2018-ftc09/model.SLDPRT \
+  tests/native-fixtures/nist-sw2018-ftc09/nominal.step
+```
+
 ## Inspect native geometry
 
 `inspectPart(partBytes)` accepts the same Buffer or Uint8Array as `exportStep`. It returns counts of native bodies, faces, edges and vertices, plus a count of faces by surface type.

@@ -6,21 +6,25 @@ const { fromNative } = require("sldprt/src/step/export");
 
 const { cubicEllipseArc } = require("./ellipse-arc");
 
-function writeStep(model) {
+const { splitKeepingBoundedCylinders } = require("./bounded-cylinders");
+
+function writeStep(model, { preserveTrimmedCylinders = false } = {}) {
   const [face] = model.faces;
   const wholeSphere = model.faces.length === 1 && face.surface?.type === "sphere" &&
     face.loops.length === 0 && model.edges.size === 0 && model.vertices.size === 0 &&
     model.bodies.length === 1 && model.bodies[0].type === "solid";
   if (!wholeSphere) {
     const hasEllipse = Array.from(model.edges.values()).some((edge) => edge.curve?.type === "ellipse");
-    if (!hasEllipse) return fromNative(model).text;
+    if (!hasEllipse && !preserveTrimmedCylinders) return fromNative(model).text;
 
     const resolved = resolve(model);
     const { fittedCurves, fittedSurfaces, pcurveEdges, tolerantEdges, maxError, maxEdgeGap } = resolved.report;
     if (fittedCurves || fittedSurfaces || pcurveEdges || tolerantEdges || maxError || maxEdgeGap) {
       return fromNative(model).text;
     }
-    const bounded = split(resolved);
+    const kept = preserveTrimmedCylinders && splitKeepingBoundedCylinders(resolved);
+    if (!kept && !hasEllipse) return fromNative(model).text;
+    const bounded = kept || split(resolved);
     for (const edge of bounded.edges.values()) {
       if (edge.curve.type !== "ellipse" || edge.pcurves?.length) continue;
       // The writer uses sameSense for traversal. Keep the curve parameter increasing.
