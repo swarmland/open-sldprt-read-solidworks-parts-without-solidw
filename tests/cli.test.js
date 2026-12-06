@@ -29,3 +29,29 @@ test("reports usage, unreadable files and truncated stdin on stderr", () => {
     assert.ok(result.stderr.trim());
   }
 });
+
+test("prints the native sphere topology as JSON from a file or stdin", () => {
+  const sphere = join(__dirname, "fixtures/sw2022-sphere/model.SLDPRT");
+  for (const source of [sphere, "-"]) {
+    const result = spawnSync(process.execPath, [cli, "--inspect", source], {
+      input: source === "-" ? readFileSync(sphere) : undefined, encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(JSON.parse(result.stdout), {
+      bodies: 1, faces: 1, edges: 0, vertices: 0, facesBySurface: { sphere: 1 },
+    });
+  }
+});
+
+test("inspection failures leave stdout empty", () => {
+  for (const [args, status] of [
+    [["--inspect"], 2], [["--inspect", "--preserve-trimmed-cylinders", fixture], 2],
+    [["--inspect", "-"], 1], [["--inspect", fixture + ".missing"], 1],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], { input: Buffer.alloc(32), encoding: "utf8" });
+    assert.equal(result.status, status);
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr.trim());
+  }
+});
