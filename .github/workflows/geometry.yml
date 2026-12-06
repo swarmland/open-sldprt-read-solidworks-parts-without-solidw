@@ -52,6 +52,16 @@ jobs:
             /test files new/${{ matrix.release }}/*/model.SLDPRT
             /test files new/${{ matrix.release }}/*/model.step
             /test files new/${{ matrix.record }}
+      - name: Measure conversion of the largest paired native input
+        env:
+          RELEASE: ${{ matrix.release }}
+        run: node scripts/benchmark.js "controlled-corpus/test files new/$RELEASE" > "benchmark-$RELEASE.json"
+      - name: Retain conversion time and peak memory measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ matrix.release }}
+          path: benchmark-${{ matrix.release }}.json
+          if-no-files-found: error
       - name: Compare native topology with SolidWorks authoring records
         env:
           CORPUS_ROOT: controlled-corpus/test files new/${{ matrix.release }}
