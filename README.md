@@ -70,6 +70,8 @@ python scripts/verify_pair.py --allow-reference-wireframe --preserve-trimmed-cyl
 
 ## Inspect native geometry
 
+Run `node bin/open-sldprt.js --inspect part.SLDPRT` to print the native topology as one JSON document. Use `--inspect -` to read a part from standard input. The JSON fields are identical to those returned by the library.
+
 `inspectPart(partBytes)` accepts the same Buffer or Uint8Array as `exportStep`. It returns counts of native bodies, faces, edges and vertices, plus a count of faces by surface type.
 
 ```js
