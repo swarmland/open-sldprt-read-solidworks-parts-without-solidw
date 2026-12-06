@@ -27,3 +27,5 @@ python scripts/verify_pair.py part.SLDPRT reference.step
 ```
 
 This command compares one solid in model coordinates. Its JSON report gives six signed bounding-box deltas in mm, signed volume delta in mm³, unique topology counts, and the volumes of material missing from or added to the export. Length tolerance is 1e-6 mm, volume tolerance is 1e-6 mm³, and counts must match exactly. Exit codes are 0 for a match, 1 for a geometric mismatch, and 2 for an input or processing error.
+
+For byte offsets, field meanings, and examples from the fixtures, see the [SolidWorks 2022 geometry stream record](docs/sw2022-partition-record.md).
