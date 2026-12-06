@@ -1,15 +1,20 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { cpSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
 const script = join(__dirname, "../scripts/benchmark.js");
 const fixture = join(__dirname, "fixtures/sw2022-cube");
 
-test("reports the largest paired input and three fresh conversion samples", () => {
-  const run = spawnSync(process.execPath, [script], { encoding: "utf8" });
+test("reports the largest paired input and three fresh conversion samples", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "sldprt-benchmark-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const name of ["sw2022-translated", "sw2022-cube"]) {
+    cpSync(join(__dirname, "fixtures", name), join(root, name), { recursive: true });
+  }
+  const run = spawnSync(process.execPath, [script, root], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   const report = JSON.parse(run.stdout);
   assert.equal(report.fixture, join("sw2022-cube", "model.SLDPRT"));
