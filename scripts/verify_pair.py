@@ -127,17 +127,28 @@ def compare(native, reference):
         expected["edge_types"] = edge_types(expected_shape)
     bounds_delta = [a - b for a, b in zip(actual["bounds_mm"], expected["bounds_mm"], strict=True)]
     volume_delta = actual["volume_mm3"] - expected["volume_mm3"]
-    extra = difference_volume(actual_shape, expected_shape)
-    missing = difference_volume(expected_shape, actual_shape)
-    passed = (all(abs(d) <= LENGTH_TOL_MM for d in bounds_delta)
-              and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, extra, missing))
-              and actual["counts"] == expected["counts"])
-    return {
-        "passed": passed, "export": actual, "reference": expected,
+    report = {
+        "passed": False, "export": actual, "reference": expected,
         "bounds_delta_mm": bounds_delta, "volume_delta_mm3": volume_delta,
-        "extra_mm3": extra, "missing_mm3": missing,
         "tolerances": {"length_mm": LENGTH_TOL_MM, "volume_mm3": VOLUME_TOL_MM3, "counts": 0},
     }
+    errors = []
+    for field, source, other in (("extra_mm3", actual_shape, expected_shape),
+                                 ("missing_mm3", expected_shape, actual_shape)):
+        try:
+            report[field] = difference_volume(source, other)
+        except (ValueError, RuntimeError) as error:
+            report[field] = None
+            errors.append(f"{field}: {error}")
+    if errors:
+        report["error"] = "; ".join(errors)
+    else:
+        report["passed"] = (
+            all(abs(d) <= LENGTH_TOL_MM for d in bounds_delta)
+            and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, report["extra_mm3"], report["missing_mm3"]))
+            and actual["counts"] == expected["counts"]
+        )
+    return report
 
 
 if __name__ == "__main__":
@@ -151,7 +162,7 @@ if __name__ == "__main__":
         os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
         try:
             report = compare(args.native, args.reference)
-            status = 0 if report["passed"] else 1
+            status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
             payload = json.dumps({"passed": False, "error": str(error)})
