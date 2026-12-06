@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
-from OCP.gp import gp_Trsf, gp_Vec
+from OCP.gp import gp_Pnt, gp_Trsf, gp_Vec
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.GeomAbs import GeomAbs_Cylinder
 from OCP.TopoDS import TopoDS
@@ -17,7 +18,7 @@ from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID, TopAbs_IN, TopAbs_OUT
 from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
@@ -135,3 +136,28 @@ class ThroughHoleTest(CubeReferenceTest):
                     self.assertAlmostEqual(axis.Direction().X(), 0, delta=1e-9)
                     self.assertAlmostEqual(axis.Direction().Y(), 0, delta=1e-9)
                 self.assertEqual(walls, 2)
+
+
+class OpenShellTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-open-shell"
+    expected = ((0, 0, 0, 10, 10, 10), 1000 - 8 * 8 * 9, [1, 11, 24])
+    digests = {
+        "model.SLDPRT": "158442be99857410c04684a08597259bde962c4e91e545633ea6a9c3e5bdfbc8",
+        "model.step": "cdcab091a51d460b6746fd3168f8bb294120a805fd672e1d5d2c9e16bee42d31",
+    }
+
+    def test_wall_positions_and_opening(self):
+        for source, shape in (("reference", self.read_solid(self.fixture / "model.step")),
+                              ("export", self.export_solid())):
+            probes = [((5, 5, 9.99), TopAbs_OUT), ((5, 5, 5), TopAbs_OUT)]
+            for axis, plane, inward in ((0, 1, 1), (0, 9, -1), (1, 1, 1),
+                                        (1, 9, -1), (2, 1, 1)):
+                # Straddle the analytic inner wall by 0.01 mm, clear of the surface.
+                for offset, state in ((-0.01, TopAbs_IN), (0.01, TopAbs_OUT)):
+                    point = [5, 5, 5]
+                    point[axis] = plane + inward * offset
+                    probes.append((tuple(point), state))
+            for point, expected in probes:
+                with self.subTest(source=source, point=point):
+                    classifier = BRepClass3d_SolidClassifier(shape, gp_Pnt(*point), 1e-7)
+                    self.assertEqual(classifier.State(), expected)
