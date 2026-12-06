@@ -2,6 +2,7 @@
 from collections import Counter
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -15,11 +16,15 @@ from OCP.Bnd import Bnd_Box
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.gp import gp_Pnt
 from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
@@ -151,7 +156,39 @@ def difference_volume(source, other):
     return volume(result)
 
 
-def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False):
+def material_probes(shapes, coordinates):
+    classifiers = [BRepClass3d_SolidClassifier(shape) for shape in shapes]
+    shells = []
+    for shape in shapes:
+        mapped = TopTools_IndexedMapOfShape()
+        TopExp.MapShapes_s(shape, TopAbs_SHELL, mapped)
+        shells.append([mapped.FindKey(i) for i in range(1, mapped.Extent() + 1)])
+    results = []
+    for xyz in coordinates:
+        if len(xyz) != 3 or not all(math.isfinite(v) for v in xyz):
+            raise ValueError("Expected three finite coordinates per material probe")
+        point = gp_Pnt(*xyz)
+        row = {"point_mm": xyz}
+        for side, classifier in zip(("export", "reference"), classifiers, strict=True):
+            classifier.Perform(point, LENGTH_TOL_MM)
+            row[side] = classifier.State().name.removeprefix("TopAbs_").lower()
+        if row["export"] == row["reference"] == "in":
+            vertex = BRepBuilderAPI_MakeVertex(point).Vertex()
+            distances = {}
+            for side, boundaries in zip(("export", "reference"), shells, strict=True):
+                values = []
+                for shell in boundaries:
+                    distance = BRepExtrema_DistShapeShape(vertex, shell)
+                    if not distance.IsDone():
+                        raise ValueError("Unable to measure material probe shell clearance")
+                    values.append(distance.Value())
+                distances[side] = min(values)
+            row["shell_clearance_mm"] = distances
+        results.append(row)
+    return results
+
+
+def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False, probes=()):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -184,6 +221,8 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         report["omitted_reference_components"] = omitted
     if preserve_trimmed_cylinders:
         report["export_options"] = {"preserve_trimmed_cylinders": True}
+    if probes:
+        report["material_probes"] = material_probes((actual_shape, expected_shape), probes)
     errors = []
     for field, source, other in (("extra_mm3", actual_shape, expected_shape),
                                  ("missing_mm3", expected_shape, actual_shape)):
@@ -211,6 +250,8 @@ if __name__ == "__main__":
                         help="Compare the sole reference solid and report detached edges, wires and vertices")
     parser.add_argument("--preserve-trimmed-cylinders", action="store_true",
                         help="Request preservation of bounded cylindrical patches in the native export")
+    parser.add_argument("--probe-mm", action="append", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                        help="Record occupancy at this model-space point, in millimetres (repeatable)")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -219,7 +260,7 @@ if __name__ == "__main__":
         try:
             report = compare(args.native, args.reference,
                              allow_reference_wireframe=args.allow_reference_wireframe,
-                             preserve_trimmed_cylinders=args.preserve_trimmed_cylinders)
+                             preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:

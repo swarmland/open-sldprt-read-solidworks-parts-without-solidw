@@ -36,6 +36,8 @@ python scripts/verify_pair.py part.SLDPRT reference.step
 
 This command compares one solid in model coordinates. Its JSON report gives six signed bounding-box deltas in mm, signed volume delta in mm³, unique topology counts, and the volumes of material missing from or added to the export. Length tolerance is 1e-6 mm, volume tolerance is 1e-6 mm³, and counts must match exactly. Exit codes are 0 for a match, 1 for a geometric mismatch, and 2 for an input or processing error.
 
+Pass `--probe-mm X Y Z` once per model-space coordinate to classify that point in both solids. The report preserves probe order and records `in`, `out`, `on` or `unknown`. For a point inside both solids it also reports the distance in millimetres to the closest shell on each side, including cavity walls. These measurements supplement the full comparison.
+
 Some STEP references include detached construction geometry alongside a single solid. For a comparison scoped to that solid, run `python scripts/verify_pair.py --allow-reference-wireframe part.SLDPRT reference.step`. The report identifies the scope and counts omitted reference edges, wires and vertices. It still checks the entire native export. Multiple reference solids, face or shell siblings, and multiple transfer roots produce an input error. The default command and batch corpus verifier require a single solid without sibling geometry.
 
 For byte offsets and field meanings, see the [SolidWorks 2022 geometry stream record](docs/sw2022-partition-record.md) and the [worked SolidWorks 2011 compound-file example](docs/sw2011-partition-record.md).
