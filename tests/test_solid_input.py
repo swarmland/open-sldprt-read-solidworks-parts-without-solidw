@@ -11,7 +11,7 @@ from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS_Compound
 
-from scripts.verify_pair import load_step, properties
+from scripts.verify_pair import ROOT, load_step, load_wireframe_reference, properties
 from test_verify_pair import BORE, verify
 
 
@@ -59,3 +59,44 @@ class SingleSolidInputTest(unittest.TestCase):
                     self.assertEqual(code, 2, report)
                     self.assertFalse(report["passed"])
                     self.assertTrue(report["error"].endswith(f"({inventory})"), report)
+
+    def test_wireframe_mode_is_limited_to_the_reference(self):
+        edge = BRepBuilderAPI_MakeEdge(gp_Pnt(1, 2, 3), gp_Pnt(2, 3, 4)).Edge()
+        box = BRepPrimAPI_MakeBox(20, 20, 20).Solid()
+        other = BRepPrimAPI_MakeBox(gp_Pnt(25, 0, 0), 2, 3, 4)
+        cube = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "reference.step"
+            self.write_step(compound(box, edge), path)
+            self.assertEqual(verify(cube, path)[0], 2)
+            code, report = verify(cube, path, "--allow-reference-wireframe")
+            self.assertEqual(code, 0, report)
+            self.assertEqual(report["comparison_scope"], "export against the sole reference solid")
+            self.assertEqual(report["omitted_reference_components"], {"edge": 1})
+            code, report = verify(BORE, path, "--allow-reference-wireframe")
+            self.assertEqual(code, 1, report)
+            for extra in (other.TopFace(), other.Shell(), BRepPrimAPI_MakeBox(1, 2, 3).Solid()):
+                self.write_step(compound(box, extra), path)
+                code, report = verify(cube, path, "--allow-reference-wireframe")
+                self.assertEqual(code, 2, report)
+
+    def test_wireframe_mode_preserves_placement(self):
+        placement = gp_Trsf()
+        placement.SetTranslation(gp_Vec(8, 7, 6))
+        edge = BRepBuilderAPI_MakeEdge(gp_Pnt(0, 0, 0), gp_Pnt(1, 2, 3)).Edge()
+        shape = compound(compound(BRepPrimAPI_MakeBox(3, 2, 1).Solid()), edge)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "placed.step"
+            self.write_step(shape.Moved(TopLoc_Location(placement)), path)
+            solid, omitted = load_wireframe_reference(path)
+            self.assertEqual(omitted, {"edge": 1})
+            for value, expected in zip(properties(solid)["bounds_mm"], (8, 7, 6, 11, 9, 7), strict=True):
+                self.assertAlmostEqual(value, expected, delta=1e-6)
+
+    def test_nist_reference_diagnostic(self):
+        folder = ROOT / "tests/native-fixtures/nist-sw2018-ctc01"
+        code, report = verify(folder / "model.SLDPRT", folder / "nominal.step", "--allow-reference-wireframe")
+        self.assertIn(code, (0, 1), report)
+        self.assertEqual(report["passed"], code == 0)
+        self.assertEqual(report["omitted_reference_components"], {"edge": 78, "vertex": 22})
+        self.assertEqual(report["reference"]["counts"]["faces"], 139)

@@ -28,23 +28,31 @@ LENGTH_TOL_MM = 1e-6
 VOLUME_TOL_MM3 = 1e-6
 
 
-def component_inventory(container):
-    counts = Counter()
+def components(container):
     pending = [container]
     while pending:
         shape = pending.pop()
         if shape.ShapeType() in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
             children = TopoDS_Iterator(shape)
+            if not children.More():
+                yield shape
             while children.More():
                 pending.append(children.Value())
                 children.Next()
         else:
-            kind = shape.ShapeType().name.removeprefix("TopAbs_").lower()
-            counts[kind] += 1
+            yield shape
+
+
+def component_kind(shape):
+    return shape.ShapeType().name.removeprefix("TopAbs_").lower()
+
+
+def component_inventory(container):
+    counts = Counter(component_kind(shape) for shape in components(container))
     return ", ".join(f"{kind}={counts[kind]}" for kind in sorted(counts))
 
 
-def load_step(path):
+def read_step_root(path):
     reader = STEPControl_Reader()
     if reader.ReadFile(str(path)) != IFSelect_RetDone:
         raise ValueError(f"Unable to read STEP file {path}")
@@ -54,6 +62,27 @@ def load_step(path):
     shape = reader.OneShape()
     if shape.IsNull() or not BRepCheck_Analyzer(shape).IsValid():
         raise ValueError(f"Invalid shape in {path}")
+    return shape
+
+
+def load_wireframe_reference(path):
+    solid = None
+    omitted = Counter()
+    for component in components(read_step_root(path)):
+        kind = component_kind(component)
+        if kind in ("edge", "wire", "vertex"):
+            omitted[kind] += 1
+        elif kind == "solid" and solid is None:
+            solid = component
+        else:
+            raise ValueError(f"Unexpected {kind} in {path}, expected one solid with optional wireframe")
+    if solid is None:
+        raise ValueError(f"Missing solid in {path}")
+    return solid, dict(omitted)
+
+
+def load_step(path):
+    shape = read_step_root(path)
     while shape.ShapeType() in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
         children = TopoDS_Iterator(shape)  # Compose parent location and orientation.
         if not children.More():
@@ -122,7 +151,7 @@ def difference_volume(source, other):
     return volume(result)
 
 
-def compare(native, reference):
+def compare(native, reference, *, allow_reference_wireframe=False):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -131,7 +160,10 @@ def compare(native, reference):
                 stdin=source, stdout=target, cwd=directory, check=True,
             )
         actual_shape = load_step(output)
-    expected_shape = load_step(reference)
+    if allow_reference_wireframe:
+        expected_shape, omitted = load_wireframe_reference(reference)
+    else:
+        expected_shape = load_step(reference)
     actual, expected = properties(actual_shape), properties(expected_shape)
     if actual["counts"]["faces"] != expected["counts"]["faces"]:
         actual["face_types"] = face_types(actual_shape)
@@ -146,6 +178,9 @@ def compare(native, reference):
         "bounds_delta_mm": bounds_delta, "volume_delta_mm3": volume_delta,
         "tolerances": {"length_mm": LENGTH_TOL_MM, "volume_mm3": VOLUME_TOL_MM3, "counts": 0},
     }
+    if allow_reference_wireframe:
+        report["comparison_scope"] = "export against the sole reference solid"
+        report["omitted_reference_components"] = omitted
     errors = []
     for field, source, other in (("extra_mm3", actual_shape, expected_shape),
                                  ("missing_mm3", expected_shape, actual_shape)):
@@ -169,13 +204,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("native", type=Path)
     parser.add_argument("reference", type=Path)
+    parser.add_argument("--allow-reference-wireframe", action="store_true",
+                        help="Compare the sole reference solid and report detached edges, wires and vertices")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
     with os.fdopen(os.dup(sys.stdout.fileno()), "w") as output:
         os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
         try:
-            report = compare(args.native, args.reference)
+            report = compare(args.native, args.reference, allow_reference_wireframe=args.allow_reference_wireframe)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
