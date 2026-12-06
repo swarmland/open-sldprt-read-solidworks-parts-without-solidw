@@ -1,0 +1,1 @@
+The unmodified native part and STEP export come from the [controlled C09_cube_chamfer_1mm pair](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2022/C09_cube_chamfer_1mm) at the original MIT revision.
