@@ -18,18 +18,26 @@ function measure() {
   };
 }
 
-function benchmark(root) {
-  const parts = readdirSync(root, { withFileTypes: true })
+function listParts(root, requirePair) {
+  return readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => {
       const native = join(root, name, "model.SLDPRT");
       const reference = join(root, name, "model.step");
-      if (!statSync(reference).isFile() || !statSync(native).isFile()) {
-        throw new Error("Expected a native and STEP file in " + name);
-      }
-      return { native, size: statSync(native).size };
-    })
-    .sort((a, b) => b.size - a.size || a.native.localeCompare(b.native));
+      const info = statSync(native);
+      if (!info.isFile()) throw new Error("Expected a native file in " + name);
+      if (requirePair && !statSync(reference).isFile()) throw new Error("Expected a STEP file in " + name);
+      return { native, size: info.size };
+    });
+}
+
+function benchmark(corpus) {
+  const root = corpus || resolve(__dirname, "..");
+  const parts = corpus ? listParts(corpus, true) : [
+    ...listParts(join(root, "tests/fixtures"), true),
+    ...listParts(join(root, "tests/native-fixtures"), false),
+  ];
+  parts.sort((a, b) => b.size - a.size || a.native.localeCompare(b.native));
   if (!parts.length) throw new Error("No paired fixtures in " + root);
   const input = readFileSync(parts[0].native);
   const samples = [];
@@ -51,5 +59,5 @@ function benchmark(root) {
 
 const result = process.argv[2] === "--worker"
   ? measure()
-  : benchmark(resolve(process.argv[2] || join(__dirname, "../tests/fixtures")));
+  : benchmark(process.argv[2] && resolve(process.argv[2]));
 console.log(JSON.stringify(result, null, 2));

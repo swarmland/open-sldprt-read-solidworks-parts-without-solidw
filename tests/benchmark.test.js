@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { cpSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { cpSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
@@ -39,4 +39,17 @@ test("a missing reference or failed conversion produces no success report", (t) 
     assert.notEqual(run.status, 0);
     assert.equal(run.stdout, "");
   }
+});
+
+test("default input is the largest native part across the repository fixtures", () => {
+  const candidates = readdirSync(__dirname, { recursive: true })
+    .filter((name) => name.endsWith("model.SLDPRT"))
+    .map((name) => ({ path: join("tests", name), bytes: statSync(join(__dirname, name)).size }))
+    .sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
+  const run = spawnSync(process.execPath, [script], { cwd: tmpdir(), encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  const report = JSON.parse(run.stdout);
+  assert.equal(report.fixture, candidates[0].path);
+  assert.equal(report.inputBytes, candidates[0].bytes);
+  assert.equal(report.samples.length, 3);
 });
