@@ -45,3 +45,5 @@ For the broader survey, point the command at `test files new/SW2022` in a local 
 For a unique-edge-count mismatch, each solid's `edge_types` field gives its edge counts by Open CASCADE curve type. The `degenerate` category includes collapsed edges at surface poles. Each count describes the topology after STEP import.
 
 The [2011 through-hole fixture](tests/fixtures/sw2011-through-hole/README.md) exercises an OLE compound part through the same byte API. CI compares its export with both the original 2011 STEP and the 2022 reference for the same controlled geometry.
+
+The verifier converts STEP length units to millimetres before comparison. An inch-encoded reference for the 20 mm cube passes at the same tolerances. A one-inch cube has a side length of 25.4 mm and fails the comparison against that part.
