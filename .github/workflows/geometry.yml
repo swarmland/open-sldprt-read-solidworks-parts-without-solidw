@@ -11,6 +11,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
+      - name: Measure the largest checked-in native part
+        run: node scripts/benchmark.js > benchmark-repository.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-repository
+          path: benchmark-repository.json
+          if-no-files-found: error
       - run: npm test
       - uses: actions/setup-python@v5
         with:
