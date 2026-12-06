@@ -1,0 +1,44 @@
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BORE = ROOT / "tests/fixtures/sw2022-through-hole"
+
+
+def run_corpus(root):
+    run = subprocess.run([sys.executable, ROOT / "scripts/verify_corpus.py", root],
+                         text=True, capture_output=True)
+    return run.returncode, json.loads(run.stdout)
+
+
+class CorpusVerificationTest(unittest.TestCase):
+    def test_empty_and_mixed_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            code, result = run_corpus(root)
+            self.assertEqual(code, 2)
+            self.assertFalse(result["passed"])
+
+            shutil.copytree(BORE, root / "c-match")
+            code, result = run_corpus(root)
+            self.assertEqual(code, 0, result)
+            self.assertTrue(result["passed"])
+
+            shutil.copytree(BORE, root / "b-mismatch")
+            shutil.copyfile(ROOT / "tests/controls/moved-hole.step", root / "b-mismatch/model.step")
+            code, result = run_corpus(root)
+            self.assertEqual(code, 1)
+            self.assertEqual(result["totals"], {"match": 1, "mismatch": 1, "error": 0})
+
+            (root / "a-incomplete").mkdir()
+            code, result = run_corpus(root)
+            self.assertEqual(code, 2)
+            self.assertEqual(result["totals"], {"match": 1, "mismatch": 1, "error": 1})
+            self.assertEqual([c["fixture"] for c in result["cases"]],
+                             ["a-incomplete", "b-mismatch", "c-match"])
+            self.assertGreater(result["cases"][1]["result"]["extra_mm3"], 97)
