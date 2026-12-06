@@ -230,3 +230,34 @@ class LegacyThroughHoleTest(ThroughHoleTest):
             self.assertEqual(part.read(8), bytes.fromhex("d0 cf 11 e0 a1 b1 1a e1"))
         header = (self.fixture / "model.step").read_text().split("ENDSEC;", 1)[0]
         self.assertIn("'SolidWorks 2011'", header)
+
+
+class SplitFaceTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-split-face"
+    expected = ((0, 0, 0, 10, 10, 10), 1000, [1, 7, 15])
+    digests = {
+        "model.SLDPRT": "9fb2105af09af974e38550fc698aca9874a6e9dff775b2d1bdb07ea983567076",
+        "model.step": "05da9d5740ba5892c87ce95b79e947938d592b692d1a004b356040267379f1f6",
+    }
+
+    def test_top_patch_centroids_and_areas(self):
+        for source, shape in (("reference", self.read_solid(self.fixture / "model.step")),
+                              ("export", self.export_solid())):
+            with self.subTest(source=source):
+                patches = []
+                faces = TopExp_Explorer(shape, TopAbs_FACE)
+                while faces.More():
+                    face = faces.Current()
+                    faces.Next()
+                    area = GProp_GProps()
+                    BRepGProp.SurfaceProperties_s(face, area)
+                    x, y, z = area.CentreOfMass().Coord()
+                    if abs(z - 10) <= 1e-6:
+                        self.assertEqual(BRepAdaptor_Surface(TopoDS.Face_s(face)).GetType(),
+                                         GeomAbs_Plane)
+                        self.assertAlmostEqual(x, 5, delta=1e-6)
+                        self.assertAlmostEqual(area.Mass(), 50, delta=1e-6)
+                        patches.append(y)
+                self.assertEqual(len(patches), 2)
+                for y, expected in zip(sorted(patches), (2.5, 7.5), strict=True):
+                    self.assertAlmostEqual(y, expected, delta=1e-6)
