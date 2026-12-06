@@ -70,4 +70,14 @@ function readCylindricalFaces(part) {
   }));
 }
 
-module.exports = { exportStep, inspectPart, readCylindricalFaces, readVertices, readFaceBoundaries };
+/** Face-oriented plane equations in model-space millimetres. */
+function readPlanarFaces(part) {
+  const { faces } = readNativeModel(part);
+  return faces.filter(({ surface }) => surface.type === "plane").map(({ id, surface, sameSense }) => {
+    const normal = surface.n.map((component) => sameSense ? component : -component);
+    const offsetMm = normal.reduce((sum, component, i) => sum + component * surface.p[i] * 1000, 0);
+    return { faceId: id, normal, offsetMm };
+  });
+}
+
+module.exports = { exportStep, inspectPart, readCylindricalFaces, readVertices, readFaceBoundaries, readPlanarFaces };
