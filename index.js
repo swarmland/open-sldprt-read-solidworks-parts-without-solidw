@@ -45,6 +45,19 @@ function vertexRecords(model) {
 function readFaceBoundaries(part) {
   const model = readNativeModel(part);
   return {
+    bodies: model.bodies.map((body) => ({
+      bodyId: body.id,
+      type: body.type,
+      regions: body.regions.map((region) => ({
+        type: region.type,
+        shells: region.shells.map((shell) => ({
+          faceUses: [
+            ...shell.faces.map((faceId) => ({ faceId, reversed: false })),
+            ...shell.reversed.map((faceId) => ({ faceId, reversed: true })),
+          ],
+        })),
+      })),
+    })),
     vertices: vertexRecords(model),
     edges: Array.from(model.edges.values(), ({ id, v }) => ({
       edgeId: id, vertexIds: v ? [...v] : null,
