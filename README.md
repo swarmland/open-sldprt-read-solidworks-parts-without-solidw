@@ -49,3 +49,17 @@ The [2011 through-hole fixture](tests/fixtures/sw2011-through-hole/README.md) ex
 The verifier converts STEP length units to millimetres before comparison. An inch-encoded reference for the 20 mm cube passes at the same tolerances. A one-inch cube has a side length of 25.4 mm and fails the comparison against that part.
 
 The **Verify geometry** workflow also checks both complete pinned corpora on Ubuntu. The run's `paired-step-SW2011` and `paired-step-SW2022` artifacts contain the individual bounds, volume, topology and Boolean difference measurements. Inspect the report for a failed comparison to identify the fixture and its measured deltas.
+
+## Inspect native geometry
+
+`inspectPart(partBytes)` accepts the same Buffer or Uint8Array as `exportStep`. It returns counts of native bodies, faces, edges and vertices, plus a count of faces by surface type.
+
+```js
+const { inspectPart } = require("./");
+const { readFileSync } = require("node:fs");
+const part = readFileSync("tests/fixtures/sw2022-sphere/model.SLDPRT");
+console.log(inspectPart(part));
+// { bodies: 1, faces: 1, edges: 0, vertices: 0, facesBySurface: { sphere: 1 } }
+```
+
+These counts describe the decoded native boundary before STEP export. For example, the sphere's single native face becomes two hemispheres in STEP.
