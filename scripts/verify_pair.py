@@ -7,6 +7,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Curve
+from OCP.TopoDS import TopoDS
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepBndLib import BRepBndLib
@@ -56,6 +59,20 @@ def properties(shape):
     return {"bounds_mm": bounds.Get(), "volume_mm3": volume(shape), "counts": counts}
 
 
+def edge_types(shape):
+    edges = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, TopAbs_EDGE, edges)
+    counts = {}
+    for index in range(1, edges.Extent() + 1):
+        edge = TopoDS.Edge_s(edges.FindKey(index))
+        if BRep_Tool.Degenerated_s(edge):
+            kind = "degenerate"
+        else:
+            kind = BRepAdaptor_Curve(edge).GetType().name.removeprefix("GeomAbs_")
+        counts[kind] = counts.get(kind, 0) + 1
+    return counts
+
+
 def difference_volume(source, other):
     operation = BRepAlgoAPI_Cut(source, other)
     if not operation.IsDone():
@@ -78,6 +95,9 @@ def compare(native, reference):
         actual_shape = load_step(output)
     expected_shape = load_step(reference)
     actual, expected = properties(actual_shape), properties(expected_shape)
+    if actual["counts"]["edges"] != expected["counts"]["edges"]:
+        actual["edge_types"] = edge_types(actual_shape)
+        expected["edge_types"] = edge_types(expected_shape)
     bounds_delta = [a - b for a, b in zip(actual["bounds_mm"], expected["bounds_mm"], strict=True)]
     volume_delta = actual["volume_mm3"] - expected["volume_mm3"]
     extra = difference_volume(actual_shape, expected_shape)
