@@ -9,7 +9,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.gp import gp_Pnt, gp_Trsf, gp_Vec
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepAdaptor import BRepAdaptor_Surface
-from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane
+from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Torus
 from OCP.TopoDS import TopoDS
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
@@ -260,3 +260,31 @@ class SplitFaceTest(CubeReferenceTest):
                 self.assertEqual(len(patches), 2)
                 for y, expected in zip(sorted(patches), (2.5, 7.5), strict=True):
                     self.assertAlmostEqual(y, expected, delta=1e-6)
+
+
+class TorusTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-torus"
+    expected = ((-7, -2, -7, 7, 2, 7), 40 * math.pi**2, [1, 4, 8])
+    digests = {
+        "model.SLDPRT": "f2981cb684eb6bb0d3ad697ff223bf061c0dce4ff729d5254473579f0d194cee",
+        "model.step": "3ed2ee3128f6d9f1c5fdac5479470ae026cda84148dd68ea08e46ff5693c8585",
+    }
+
+    def test_ring_and_tube(self):
+        for source, shape in (("reference", self.read_solid(self.fixture / "model.step")),
+                              ("export", self.export_solid())):
+            with self.subTest(source=source):
+                faces = TopExp_Explorer(shape, TopAbs_FACE)
+                while faces.More():
+                    surface = BRepAdaptor_Surface(TopoDS.Face_s(faces.Current()))
+                    faces.Next()
+                    self.assertEqual(surface.GetType(), GeomAbs_Torus)
+                    torus = surface.Torus()
+                    self.assertAlmostEqual(torus.MajorRadius(), 5, delta=1e-6)
+                    self.assertAlmostEqual(torus.MinorRadius(), 2, delta=1e-6)
+                    self.assertLessEqual(torus.Location().Distance(gp_Pnt(0, 0, 0)), 1e-6)
+                    self.assertAlmostEqual(torus.Axis().Direction().X(), 0, delta=1e-9)
+                    self.assertAlmostEqual(torus.Axis().Direction().Z(), 0, delta=1e-9)
+                for x, expected in ((0, TopAbs_OUT), (5, TopAbs_IN), (8, TopAbs_OUT)):
+                    state = BRepClass3d_SolidClassifier(shape, gp_Pnt(x, 0, 0), 1e-7).State()
+                    self.assertEqual(state, expected)
