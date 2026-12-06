@@ -42,7 +42,7 @@ To review an entire local corpus, run `python scripts/verify_corpus.py tests/fix
 
 For the broader survey, point the command at `test files new/SW2022` in a local checkout of the [controlled corpus at revision 2ffa194](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2022). On Darwin arm64 with the pinned verification dependency, all 24 SW2022 pairs and all 25 SW2011 pairs passed. The whole spheres have seven imported edges in each release. The crossed-cylinder exports use exact rational cubic arcs for the short ellipse trims, which reproduce the reference volume within the original 1e-6 mm³ tolerance.
 
-For a unique-edge-count mismatch, each solid's `edge_types` field gives its edge counts by Open CASCADE curve type. The `degenerate` category includes collapsed edges at surface poles. Each count describes the topology after STEP import.
+When imported face counts differ, each solid’s `face_types` field counts its unique faces by Open CASCADE surface type. For a unique-edge-count mismatch, each solid's `edge_types` field gives its edge counts by Open CASCADE curve type. The `degenerate` category includes collapsed edges at surface poles. Each count describes the topology after STEP import.
 
 The [2011 through-hole fixture](tests/fixtures/sw2011-through-hole/README.md) exercises an OLE compound part through the same byte API. CI compares its export with both the original 2011 STEP and the 2022 reference for the same controlled geometry.
 
