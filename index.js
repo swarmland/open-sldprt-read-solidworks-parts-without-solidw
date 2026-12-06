@@ -32,9 +32,31 @@ function inspectPart(part) {
 
 /** Return original boundary vertices in model-space millimetres. */
 function readVertices(part) {
-  return Array.from(readNativeModel(part).vertices.values(), ({ id, p }) => ({
+  return vertexRecords(readNativeModel(part));
+}
+
+function vertexRecords(model) {
+  return Array.from(model.vertices.values(), ({ id, p }) => ({
     vertexId: id, pointMm: p.map((metres) => metres * 1000),
   }));
+}
+
+/** Return the native boundary incidence graph, including ring edges and point loops. */
+function readFaceBoundaries(part) {
+  const model = readNativeModel(part);
+  return {
+    vertices: vertexRecords(model),
+    edges: Array.from(model.edges.values(), ({ id, v }) => ({
+      edgeId: id, vertexIds: v ? [...v] : null,
+    })),
+    faces: model.faces.map(({ id, loops }) => ({
+      faceId: id,
+      loops: loops.map(({ coedges, vertex }) => ({
+        vertexId: vertex ?? null,
+        edgeUses: coedges.map(({ edge, sense }) => ({ edgeId: edge, forward: sense })),
+      })),
+    })),
+  };
 }
 
 /** Return native cylindrical supporting surfaces in model-space millimetres. */
@@ -48,4 +70,4 @@ function readCylindricalFaces(part) {
   }));
 }
 
-module.exports = { exportStep, inspectPart, readCylindricalFaces, readVertices };
+module.exports = { exportStep, inspectPart, readCylindricalFaces, readVertices, readFaceBoundaries };
