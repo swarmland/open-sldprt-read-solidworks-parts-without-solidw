@@ -12,7 +12,7 @@ const part = fs.readFileSync("model.SLDPRT");
 fs.writeFileSync("model.step", exportStep(part));
 ```
 
-The native geometry reader and STEP writer come from the pinned Apache-2.0 dependency [solidworks-converters](https://github.com/blussyya/solidworks-converters/tree/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16). Its LICENSE and NOTICE accompany the package. The paired regression currently covers three SolidWorks 2022 parts, including a translated cube and a block with a cylindrical through-hole.
+The native geometry reader and STEP writer come from the pinned Apache-2.0 dependency [solidworks-converters](https://github.com/blussyya/solidworks-converters/tree/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16). Its LICENSE and NOTICE accompany the package. The paired regression currently covers four SolidWorks 2022 parts, including a translated cube, a block with a cylindrical through-hole, and an open shell.
 
 Run `npm test` for the byte-input API and follow the [fixture instructions](tests/fixtures/sw2022-cube/README.md) to verify the exported solid against the SolidWorks STEP reference.
 
