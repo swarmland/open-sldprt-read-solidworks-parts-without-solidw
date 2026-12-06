@@ -1,0 +1,1 @@
+The misplaced-bore negative control is the unmodified STEP export of [C06 at the original MIT revision](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2022/C06_cube_hole_moved). Pairing it with C04's native file deliberately supplies the wrong reference. Its bore axis is at (7, 5) mm in the XY plane.
