@@ -4,6 +4,13 @@
   "private": true,
   "license": "MIT",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "write-step.js",
+    "bounded-cylinders.js",
+    "ellipse-arc.js",
+    "bin/open-sldprt.js"
+  ],
   "engines": {
     "node": ">=18"
   },
