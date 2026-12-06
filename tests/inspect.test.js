@@ -36,7 +36,7 @@ test("requires native bytes and rejects a truncated part", () => {
 });
 
 test("inspects the distributed NIST CTC-01 SolidWorks 2018 model", () => {
-  const part = fixture("nist-sw2018-ctc01");
+  const part = readFileSync(join(__dirname, "native-fixtures", "nist-sw2018-ctc01", "model.SLDPRT"));
   assert.equal(createHash("sha256").update(part).digest("hex"),
     "0557f86aefe6796180416871426dddca83d7ca32bd400770999441aa2705212a");
   assert.deepEqual(inspectPart(part), {
