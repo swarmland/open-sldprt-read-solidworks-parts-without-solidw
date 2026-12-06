@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from OCP.BRep import BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_Curve
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from OCP.TopoDS import TopoDS, TopoDS_Iterator
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
@@ -87,6 +87,17 @@ def properties(shape):
     return {"bounds_mm": bounds.Get(), "volume_mm3": volume(shape), "counts": counts}
 
 
+def face_types(shape):
+    faces = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, TopAbs_FACE, faces)
+    counts = Counter()
+    for index in range(1, faces.Extent() + 1):
+        face = TopoDS.Face_s(faces.FindKey(index))
+        kind = BRepAdaptor_Surface(face).GetType().name.removeprefix("GeomAbs_")
+        counts[kind] += 1
+    return dict(counts)
+
+
 def edge_types(shape):
     edges = TopTools_IndexedMapOfShape()
     TopExp.MapShapes_s(shape, TopAbs_EDGE, edges)
@@ -122,6 +133,9 @@ def compare(native, reference):
         actual_shape = load_step(output)
     expected_shape = load_step(reference)
     actual, expected = properties(actual_shape), properties(expected_shape)
+    if actual["counts"]["faces"] != expected["counts"]["faces"]:
+        actual["face_types"] = face_types(actual_shape)
+        expected["face_types"] = face_types(expected_shape)
     if actual["counts"]["edges"] != expected["counts"]["edges"]:
         actual["edge_types"] = edge_types(actual_shape)
         expected["edge_types"] = edge_types(expected_shape)
