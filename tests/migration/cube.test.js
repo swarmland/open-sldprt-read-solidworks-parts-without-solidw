@@ -24,7 +24,7 @@ test("the C22 cube resave preserves boundary entities and changes its body ID", 
                                   ["vertices", 8, "vertexId"]]) {
     assert.equal(original[key].length, length);
     const byId = (left, right) => left[id] - right[id];
-    assert.deepEqual(resaved[key].toSorted(byId), original[key].toSorted(byId));
+    assert.deepEqual([...resaved[key]].sort(byId), [...original[key]].sort(byId));
   }
   const ids = (graph) => new Set(graph.faces.map((face) => face.faceId));
   assert.notDeepEqual(ids(rebuilt), ids(resaved));
