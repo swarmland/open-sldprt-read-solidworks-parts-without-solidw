@@ -1,4 +1,6 @@
 import hashlib
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -26,9 +28,9 @@ class CubeReferenceTest(unittest.TestCase):
             with self.subTest(file=name):
                 self.assertEqual(hashlib.sha256((FIXTURE / name).read_bytes()).hexdigest(), digest)
 
-    def test_reference_geometry(self):
+    def measure(self, path):
         reader = STEPControl_Reader()
-        self.assertEqual(reader.ReadFile(str(FIXTURE / "model.step")), IFSelect_RetDone)
+        self.assertEqual(reader.ReadFile(str(path)), IFSelect_RetDone)
         reader.SetSystemLengthUnit(1.0)  # millimetres
         self.assertEqual(reader.TransferRoots(), 1)
         shape = reader.OneShape()
@@ -36,15 +38,36 @@ class CubeReferenceTest(unittest.TestCase):
 
         bounds = Bnd_Box()
         BRepBndLib.AddOptimal_s(shape, bounds, False, False)
-        for actual, expected in zip(bounds.Get(), (0, 0, 0, 20, 20, 20), strict=True):
-            self.assertAlmostEqual(actual, expected, delta=1e-6)
-
         props = GProp_GProps()
         BRepGProp.VolumeProperties_s(shape, props)
-        self.assertAlmostEqual(props.Mass(), 8000, delta=1e-6)
+        counts = []
+        for kind in (TopAbs_SOLID, TopAbs_FACE, TopAbs_EDGE):
+            entities = TopTools_IndexedMapOfShape()
+            TopExp.MapShapes_s(shape, kind, entities)
+            counts.append(entities.Extent())
+        return bounds.Get(), props.Mass(), counts
 
-        for kind, expected in ((TopAbs_SOLID, 1), (TopAbs_FACE, 6), (TopAbs_EDGE, 12)):
-            with self.subTest(kind=kind):
-                entities = TopTools_IndexedMapOfShape()
-                TopExp.MapShapes_s(shape, kind, entities)
-                self.assertEqual(entities.Extent(), expected)
+    def assert_geometry(self, actual, expected):
+        bounds, volume, counts = actual
+        ref_bounds, ref_volume, ref_counts = expected
+        for coordinate, reference in zip(bounds, ref_bounds, strict=True):
+            self.assertAlmostEqual(coordinate, reference, delta=1e-6)
+        self.assertAlmostEqual(volume, ref_volume, delta=1e-6)
+        self.assertEqual(counts, ref_counts)
+
+    def test_reference_geometry(self):
+        reference = self.measure(FIXTURE / "model.step")
+        self.assert_geometry(reference, ((0, 0, 0, 20, 20, 20), 8000, [1, 6, 12]))
+
+    def test_native_export_matches_reference(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "converted.step"
+            # Only native bytes travel into the converter process.
+            result = subprocess.run(
+                ["node", "-e", "process.stdout.write(require(process.argv[1]).exportStep("
+                 "require('node:fs').readFileSync(0)))", str(FIXTURE.parents[2])],
+                input=(FIXTURE / "model.SLDPRT").read_bytes(),
+                cwd=directory, capture_output=True, check=True,
+            )
+            output.write_bytes(result.stdout)
+            self.assert_geometry(self.measure(output), self.measure(FIXTURE / "model.step"))
