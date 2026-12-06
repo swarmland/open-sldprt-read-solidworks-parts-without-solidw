@@ -39,7 +39,7 @@ class PackedConsumerTest(unittest.TestCase):
                    'console.log(JSON.stringify(measure(readFileSync(0))));')
             typed = subprocess.check_output(["node", "--input-type=module", "-e", esm], cwd=consumer, input=native)
             self.assertEqual(json.loads(typed), {
-                "solids": 1, "planes": 6, "cylinders": 0, "vertices": 8, "edgesWithStart": 12, "step": True,
+                "solids": 1, "planes": 6, "cylinders": 0, "histogramCylinders": 0, "vertices": 8, "edgesWithStart": 12, "step": True,
             })
             output = consumer / "cube.step"
             with output.open("wb") as target:
