@@ -47,11 +47,15 @@ class SingleSolidInputTest(unittest.TestCase):
         edge = BRepBuilderAPI_MakeEdge(gp_Pnt(2, 2, 2), gp_Pnt(3, 3, 3)).Edge()
         second_box = BRepPrimAPI_MakeBox(gp_Pnt(20, 20, 20), 2, 3, 4).Solid()
         with TemporaryDirectory() as directory:
-            for name, extra in (("loose-edge", edge), ("two-solids", second_box)):
+            for name, extra, inventory in (
+                ("loose-edge", edge, "edge=1, solid=1"),
+                ("two-solids", second_box, "solid=2"),
+                ("nested", compound(second_box, edge), "edge=1, solid=2"),
+            ):
                 with self.subTest(name=name):
                     path = Path(directory) / (name + ".step")
                     self.write_step(compound(box, extra), path)
                     code, report = verify(BORE, path)
                     self.assertEqual(code, 2, report)
                     self.assertFalse(report["passed"])
-                    self.assertIn("solid", report["error"])
+                    self.assertTrue(report["error"].endswith(f"({inventory})"), report)
