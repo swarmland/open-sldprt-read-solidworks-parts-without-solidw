@@ -9,8 +9,8 @@ function readNativeModel(part) {
 }
 
 /** Convert native SLDPRT bytes to an ISO 10303-21 STEP document. */
-function exportStep(part) {
-  return writeStep(readNativeModel(part));
+function exportStep(part, options) {
+  return writeStep(readNativeModel(part), options);
 }
 
 /** Inspect the geometry stored in the native boundary representation. */
