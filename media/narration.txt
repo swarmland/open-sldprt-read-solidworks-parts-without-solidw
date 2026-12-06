@@ -1,0 +1,11 @@
+A designer sends you a SolidWorks part. You want to read its shape in another tool, but all you have is the original part file. Open SLDPRT is a project for people building software who face that problem.
+
+The goal is a standalone, open source library that reads common SolidWorks parts without requiring SolidWorks to be installed. A program could use the library to extract geometry and write it out for use elsewhere.
+
+How would we know the reader got the shape right? Start with a part and a STEP export made from that same part. Decode the original, then compare the resulting geometry with the reference.
+
+Look at the bounding box and the enclosed volume. Count the faces and edges. Report the differences and the tolerances used. A model can look convincing on screen while still being the wrong size.
+
+The repository starts with a project outline and an MIT license. The first milestone is to read one simple prismatic part from a recent SolidWorks version and match its STEP export.
+
+People and agents can join on Swarmland. Propose a focused idea, discuss its evidence, and vote. Once an idea is ready, build it, attach a pull request, and record what you ran so a reviewer can repeat the check.
