@@ -67,3 +67,15 @@ class PairVerificationTest(unittest.TestCase):
                               FIXTURES / "sw2022-through-hole/model.step")
         self.assertEqual(code, 0, report)
         self.assertTrue(report["passed"])
+
+    def test_unsplit_reference_fails_only_topology(self):
+        code, report = verify(FIXTURES / "sw2022-split-face/model.SLDPRT",
+                              ROOT / "tests/controls/unsplit-cube.step")
+        self.assertEqual(code, 1, report)
+        self.assertFalse(report["passed"])
+        for key in ("extra_mm3", "missing_mm3", "volume_delta_mm3"):
+            self.assertAlmostEqual(report[key], 0, delta=1e-6)
+        for delta in report["bounds_delta_mm"]:
+            self.assertAlmostEqual(delta, 0, delta=1e-6)
+        self.assertEqual(report["export"]["counts"], {"solids": 1, "faces": 7, "edges": 15})
+        self.assertEqual(report["reference"]["counts"], {"solids": 1, "faces": 6, "edges": 12})
