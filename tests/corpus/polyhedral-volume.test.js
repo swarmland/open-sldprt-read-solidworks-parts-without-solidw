@@ -57,3 +57,23 @@ test("signed volume of known straight-edged parts agrees with original CAD measu
     });
   }
 });
+
+test("reversed shell uses compensate for reversed face loops", () => {
+  const file = join(process.env.CORPUS_ROOT, "C02_cube_translated", "model.SLDPRT");
+  const graph = readFaceBoundaries(readFileSync(file));
+  for (const face of graph.faces) {
+    for (const loop of face.loops) {
+      loop.edgeUses.reverse();
+      for (const use of loop.edgeUses) use.forward = !use.forward;
+    }
+  }
+  assert.ok(Math.abs(signedPolyhedralVolume(graph) + 1000) <= 1e-6);
+  for (const body of graph.bodies) {
+    for (const region of body.regions) {
+      for (const shell of region.shells) {
+        for (const use of shell.faceUses) use.reversed = !use.reversed;
+      }
+    }
+  }
+  assert.ok(Math.abs(signedPolyhedralVolume(graph) - 1000) <= 1e-6);
+});
