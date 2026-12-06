@@ -216,3 +216,17 @@ class LoftTest(CubeReferenceTest):
                                       (surface.VDegree(), surface.NbVPoles())]
                         self.assertCountEqual(directions, [(3, 10), (1, 2)])
                 self.assertCountEqual(kinds, [GeomAbs_BSplineSurface] * 4 + [GeomAbs_Plane] * 2)
+
+
+class LegacyThroughHoleTest(ThroughHoleTest):
+    fixture = FIXTURES / "sw2011-through-hole"
+    digests = {
+        "model.SLDPRT": "b472a5bb9a1e5bfd6e210042f5d1cc0e52bc8ec5fcc819d1d652e82c7218a55e",
+        "model.step": "a9f3060196cac89886331b5435d7f15387b949d7464c22f992ed77f2cf68be0e",
+    }
+
+    def test_container_and_exporter_version(self):
+        with (self.fixture / "model.SLDPRT").open("rb") as part:
+            self.assertEqual(part.read(8), bytes.fromhex("d0 cf 11 e0 a1 b1 1a e1"))
+        header = (self.fixture / "model.step").read_text().split("ENDSEC;", 1)[0]
+        self.assertIn("'SolidWorks 2011'", header)
