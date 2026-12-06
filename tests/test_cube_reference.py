@@ -9,7 +9,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.gp import gp_Pnt, gp_Trsf, gp_Vec
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepAdaptor import BRepAdaptor_Surface
-from OCP.GeomAbs import GeomAbs_Cylinder
+from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder
 from OCP.TopoDS import TopoDS
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
@@ -161,3 +161,32 @@ class OpenShellTest(CubeReferenceTest):
                 with self.subTest(source=source, point=point):
                     classifier = BRepClass3d_SolidClassifier(shape, gp_Pnt(*point), 1e-7)
                     self.assertEqual(classifier.State(), expected)
+
+
+class ConeTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-cone"
+    expected = ((-5, 0, -5, 5, 10, 5), math.pi * 5**2 * 10 / 3, [1, 3, 6])
+    digests = {
+        "model.SLDPRT": "6c0a13cae5a8df74a463681cc50f3dd550359e463da0935a293fec3865db87b0",
+        "model.step": "ee18cc9c1f563347d015b6804f79488703f012123e8a2b3a3f0ee9d453e4f77d",
+    }
+
+    def test_conical_surfaces(self):
+        for source, shape in (("reference", self.read_solid(self.fixture / "model.step")),
+                              ("export", self.export_solid())):
+            with self.subTest(source=source):
+                faces = TopExp_Explorer(shape, TopAbs_FACE)
+                cones = 0
+                while faces.More():
+                    surface = BRepAdaptor_Surface(TopoDS.Face_s(faces.Current()))
+                    faces.Next()
+                    if surface.GetType() != GeomAbs_Cone:
+                        continue
+                    cones += 1
+                    cone = surface.Cone()
+                    for value, expected in zip(cone.Apex().Coord(), (0, 10, 0), strict=True):
+                        self.assertAlmostEqual(value, expected, delta=1e-6)
+                    self.assertAlmostEqual(abs(cone.SemiAngle()), math.atan(0.5), delta=1e-9)
+                    self.assertAlmostEqual(cone.Axis().Direction().X(), 0, delta=1e-9)
+                    self.assertAlmostEqual(cone.Axis().Direction().Z(), 0, delta=1e-9)
+                self.assertEqual(cones, 2)
