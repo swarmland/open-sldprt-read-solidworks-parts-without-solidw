@@ -1,4 +1,5 @@
 import hashlib
+import math
 import subprocess
 import tempfile
 import unittest
@@ -6,6 +7,9 @@ from pathlib import Path
 
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.gp import gp_Trsf, gp_Vec
+from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.GeomAbs import GeomAbs_Cylinder
+from OCP.TopoDS import TopoDS
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
 from OCP.BRepCheck import BRepCheck_Analyzer
@@ -14,7 +18,7 @@ from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
-from OCP.TopExp import TopExp
+from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -67,7 +71,7 @@ class CubeReferenceTest(unittest.TestCase):
         reference = self.measure(self.read_solid(self.fixture / "model.step"))
         self.assert_geometry(reference, self.expected)
 
-    def test_native_export_matches_reference(self):
+    def export_solid(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "converted.step"
             # Only native bytes travel into the converter process.
@@ -78,7 +82,10 @@ class CubeReferenceTest(unittest.TestCase):
                 cwd=directory, capture_output=True, check=True,
             )
             output.write_bytes(result.stdout)
-            self.assert_geometry(self.measure(self.read_solid(output)), self.measure(self.read_solid(self.fixture / "model.step")))
+            return self.read_solid(output)
+
+    def test_native_export_matches_reference(self):
+        self.assert_geometry(self.measure(self.export_solid()), self.measure(self.read_solid(self.fixture / "model.step")))
 
 
 class TranslatedCubeTest(CubeReferenceTest):
@@ -98,3 +105,33 @@ class TranslatedCubeTest(CubeReferenceTest):
         self.assert_geometry(actual, ((0, 0, 0, 10, 10, 10), 1000, [1, 6, 12]))
         with self.assertRaises(AssertionError):
             self.assert_geometry(actual, self.measure(source))
+
+
+class ThroughHoleTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-through-hole"
+    expected = ((0, 0, 0, 10, 10, 10), 1000 - math.pi * 2.5**2 * 10, [1, 8, 18])
+    digests = {
+        "model.SLDPRT": "992519fdcf8c213d04c6226d19fb20a1e3ed4db3f8a86f8043c2f268b4799066",
+        "model.step": "aa6977184f18eca1dc8dcb9a7e14bb9d4fa430f8a506906bee1af2eb627ab628",
+    }
+
+    def test_cylindrical_bore(self):
+        for name, solid in (("reference", self.read_solid(self.fixture / "model.step")),
+                            ("export", self.export_solid())):
+            with self.subTest(source=name):
+                faces = TopExp_Explorer(solid, TopAbs_FACE)
+                walls = 0
+                while faces.More():
+                    surface = BRepAdaptor_Surface(TopoDS.Face_s(faces.Current()))
+                    faces.Next()
+                    if surface.GetType() != GeomAbs_Cylinder:
+                        continue
+                    walls += 1
+                    cylinder = surface.Cylinder()
+                    axis = cylinder.Axis()
+                    self.assertAlmostEqual(cylinder.Radius(), 2.5, delta=1e-6)
+                    self.assertAlmostEqual(axis.Location().X(), 5, delta=1e-6)
+                    self.assertAlmostEqual(axis.Location().Y(), 5, delta=1e-6)
+                    self.assertAlmostEqual(axis.Direction().X(), 0, delta=1e-9)
+                    self.assertAlmostEqual(axis.Direction().Y(), 0, delta=1e-9)
+                self.assertEqual(walls, 2)
