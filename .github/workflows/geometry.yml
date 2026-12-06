@@ -64,11 +64,11 @@ jobs:
           name: benchmark-${{ matrix.release }}
           path: benchmark-${{ matrix.release }}.json
           if-no-files-found: error
-      - name: Compare native topology with SolidWorks authoring records
+      - name: Compare native topology and polyhedral volume with SolidWorks records
         env:
           CORPUS_ROOT: controlled-corpus/test files new/${{ matrix.release }}
           BUILD_RECORD: controlled-corpus/test files new/${{ matrix.record }}
-        run: node --test tests/corpus/native-authoring-records.test.js
+        run: node --test tests/corpus/*.test.js
       - name: Compare every fixture
         env:
           RELEASE: ${{ matrix.release }}

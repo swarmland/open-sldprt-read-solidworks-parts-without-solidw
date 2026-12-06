@@ -115,3 +115,5 @@ For example, the translated prism’s lower X face has normal (−1, 0, 0) and o
 Each boundary graph body has a file-local `bodyId`, a decoded `type` and an array of `regions`. Each region contains its type and its shells. Follow each shell’s `faceUses` to find the corresponding `faceId`. A use with `reversed: true` reverses the face orientation, including the normal returned by `readPlanarFaces`. Shell face uses are a membership list. The ordered boundary walk is stored on the face loops.
 
 A void region can describe the space outside a solid. For example, the native cube’s six faces are shared by its material region and the surrounding void, with opposite orientations. A void region count alone does not tell you how many holes a part contains.
+
+For the known straight-edged prisms, the release jobs also sum signed tetrahedron volumes from the public boundary graph in millimetres. They compare seven SW2011 parts and eight SW2022 parts to the original SolidWorks volume records at 0.000001 mm³. This exercises shell orientation, ordered edge uses, and the positions of vertices on chamfers, recessed walls and split faces.
