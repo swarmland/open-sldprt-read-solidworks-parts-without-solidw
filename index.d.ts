@@ -10,7 +10,7 @@ export interface PartInspection {
   faces: number;
   edges: number;
   vertices: number;
-  facesBySurface: Record<string, number>;
+  facesBySurface: Partial<Record<string, number>>;
 }
 
 export interface NativeVertex {

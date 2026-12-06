@@ -5,6 +5,7 @@ import {
 
 export function measure(bytes: Uint8Array) {
   const part = inspectPart(bytes);
+  const cylinderCount = part.facesBySurface.cylinder ?? 0;
   const graph = readFaceBoundaries(bytes);
   const vertices = new Map(readVertices(bytes).map((v) => [v.vertexId, v.pointMm]));
   const startPoints: XYZ[] = [];
@@ -18,6 +19,7 @@ export function measure(bytes: Uint8Array) {
     solids: part.bodies,
     planes: readPlanarFaces(bytes).length,
     cylinders: readCylindricalFaces(bytes).length,
+    histogramCylinders: cylinderCount,
     vertices: vertices.size,
     edgesWithStart: startPoints.length,
     step: exportStep(bytes, { preserveTrimmedCylinders: false }).startsWith("ISO-10303-21;"),
