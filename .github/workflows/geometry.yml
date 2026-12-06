@@ -66,6 +66,10 @@ jobs:
           if len(report["cases"]) != expected or report["totals"]["match"] != expected:
               raise SystemExit(f"Expected {expected} matching cases")
           PY
+      - name: Check geometry across the two-bore design revision
+        env:
+          CORPUS_ROOT: controlled-corpus/test files new/${{ matrix.release }}
+        run: python -m unittest discover -s tests/corpus -v
       - name: Retain per-part geometry measurements
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
