@@ -61,6 +61,15 @@ jobs:
             /test files new/${{ matrix.release }}/*/model.SLDPRT
             /test files new/${{ matrix.release }}/*/model.step
             /test files new/${{ matrix.record }}
+            /test files new/SW2011/C22_cube_sw2011_native/model.SLDPRT
+            /test files new/SW2011/C22_cube_sw2011_native/model.step
+      - name: Compare the 2011 cube with its 2022 resave
+        if: matrix.release == 'SW2022'
+        env:
+          MIGRATION_ROOT: controlled-corpus/test files new
+        run: |
+          node --test tests/migration/cube.test.js
+          python -m unittest discover -s tests/migration -v
       - name: Measure conversion of the largest paired native input
         env:
           RELEASE: ${{ matrix.release }}
