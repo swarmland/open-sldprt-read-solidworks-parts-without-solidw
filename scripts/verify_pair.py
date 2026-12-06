@@ -1,6 +1,7 @@
 """Compare a native SLDPRT export with a one-solid STEP reference in millimetres."""
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -97,10 +98,16 @@ if __name__ == "__main__":
     parser.add_argument("native", type=Path)
     parser.add_argument("reference", type=Path)
     args = parser.parse_args()
-    try:
-        report = compare(args.native, args.reference)
-    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
-        print(json.dumps({"passed": False, "error": str(error)}))
-        sys.exit(2)
-    print(json.dumps(report, allow_nan=False))
-    sys.exit(0 if report["passed"] else 1)
+    # OCCT writes parser diagnostics directly to file descriptor 1.
+    # Reserve the original stdout for the single JSON document.
+    with os.fdopen(os.dup(sys.stdout.fileno()), "w") as output:
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+        try:
+            report = compare(args.native, args.reference)
+            status = 0 if report["passed"] else 1
+            payload = json.dumps(report, allow_nan=False)
+        except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
+            payload = json.dumps({"passed": False, "error": str(error)})
+            status = 2
+        print(payload, file=output)
+    sys.exit(status)

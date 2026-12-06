@@ -41,3 +41,8 @@ class PairVerificationTest(unittest.TestCase):
             code, report = verify(part, BORE.with_suffix(".step"))
             self.assertEqual(code, 2, report)
             self.assertFalse(report["passed"])
+
+    def test_malformed_reference(self):
+        code, report = verify(BORE, ROOT / "README.md")
+        self.assertEqual(code, 2, report)
+        self.assertFalse(report["passed"])
