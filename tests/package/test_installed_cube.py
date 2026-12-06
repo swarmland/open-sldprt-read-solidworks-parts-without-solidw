@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -30,6 +31,15 @@ class PackedConsumerTest(unittest.TestCase):
             inspection = subprocess.check_output(["node", "-e", script], cwd=consumer, input=native)
             self.assertEqual(json.loads(inspection), {
                 "bodies": 1, "faces": 6, "edges": 12, "vertices": 8, "facesBySurface": {"plane": 6},
+            })
+            shutil.copyfile(Path(__file__).with_name("consumer.mts"), consumer / "consumer.mts")
+            subprocess.run(["node", ROOT / "node_modules/typescript/bin/tsc", "--strict", "--target", "ES2022",
+                            "--module", "NodeNext", "consumer.mts"], cwd=consumer, check=True)
+            esm = ('import { measure } from "./consumer.mjs"; import { readFileSync } from "node:fs";'
+                   'console.log(JSON.stringify(measure(readFileSync(0))));')
+            typed = subprocess.check_output(["node", "--input-type=module", "-e", esm], cwd=consumer, input=native)
+            self.assertEqual(json.loads(typed), {
+                "solids": 1, "planes": 6, "cylinders": 0, "vertices": 8, "edgesWithStart": 12, "step": True,
             })
             output = consumer / "cube.step"
             with output.open("wb") as target:
