@@ -88,8 +88,7 @@ def compare(native, reference):
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
             subprocess.run(
-                ["node", "-e", "process.stdout.write(require(process.argv[1]).exportStep("
-                 "require('node:fs').readFileSync(0)))", str(ROOT)],
+                ["node", ROOT / "bin/open-sldprt.js", "-"],
                 stdin=source, stdout=target, cwd=directory, check=True,
             )
         actual_shape = load_step(output)
