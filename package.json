@@ -8,7 +8,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test tests/export.test.js"
+    "test": "node --test tests/*.test.js",
+    "benchmark": "node scripts/benchmark.js"
   },
   "dependencies": {
     "sldprt": "https://codeload.github.com/blussyya/solidworks-converters/tar.gz/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16"
