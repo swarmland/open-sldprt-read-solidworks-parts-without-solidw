@@ -107,3 +107,9 @@ The optional SolidWorks 2020 path reads the native directed face loop, analytic 
 The published Finger link matches 116 faces, 298 edges and 186 vertices. Fingertip matches 58 faces, 152 edges and 94 vertices. Both meet exact geometry-typed incidence, closed shell and both sampled distance criteria, with zero directed Boolean differences. Their absolute-volume differences remain in the baseline report.
 
 The optional SolidWorks 2020 route also decodes the Rotary joint's two native swept sections. The same rail and axial checks apply to this layout. The ruled supports are prepared before validating the bounded analytic trim charts elsewhere in the part. This recovers exact geometry types and incidence at 65 faces, 163 edges and 108 vertices. The maximum sampled distance is approximately 0.000738297 mm against 0.012661457 mm, with zero directed material differences. The separate absolute-volume result remains visible.
+
+### Spherical triangles whose poles meet a trim
+
+A saved spherical chart can put a pole at an otherwise regular trim vertex. The decoder reads the native sphere and its three directed, minor great-circle trims. It selects the transverse chart axis only when the loop describes the bounded material-side triangle and each candidate pole is outside that triangle. This rotates the sphere's STEP parameter frame while preserving its center, radius and the stored trimming curves.
+
+The published Actuation arm recovers two such trims. Its STEP matches 105 faces, 253 edges and 148 vertices, exact geometry-typed incidence, a closed shell and both material differences at zero. Its largest sampled deviation is approximately 0.000508 mm against the 0.030187 mm limit. The original absolute-volume discrepancy remains in the report.

@@ -53,8 +53,11 @@ function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicR
   if (trimCharts) {
     const repaired = withAnalyticTrimCharts(ruled?.model ?? model, trimCharts);
     if (repaired) {
-      let description = `Open SLDPRT retained ${repaired.count} native analytic trim charts`;
-      if (ruled) description += ` and decoded ${ruled.count} native ruled sweeps`;
+      const changes = [];
+      if (repaired.count) changes.push(`retained ${repaired.count} native analytic trim charts`);
+      if (ruled) changes.push(`decoded ${ruled.count} native ruled sweeps`);
+      if (repaired.reframed) changes.push(`reframed ${repaired.reframed} native spherical trims`);
+      const description = "Open SLDPRT " + changes.join(" and ");
       return step.write(repaired.model, { description, uncertainty: repaired.uncertainty });
     }
   }

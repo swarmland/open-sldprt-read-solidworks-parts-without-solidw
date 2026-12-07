@@ -84,6 +84,7 @@ def native_decode_evidence(exported):
         "native_ruled_sweeps": rb"decoded ([1-9][0-9]*) native ruled sweeps",
         "native_bounded_patches": rb"retained ([1-9][0-9]*) native bounded patches",
         "native_analytic_trim_charts": rb"retained ([1-9][0-9]*) native analytic trim charts",
+        "native_spherical_trims": rb"reframed ([1-9][0-9]*) native spherical trims",
     }
     for name, pattern in patterns.items():
         count = re.search(pattern, marker[1])

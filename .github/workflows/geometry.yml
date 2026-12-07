@@ -213,6 +213,7 @@ jobs:
             --require-extended-case Electrical_Enclosure_Support_Leg \
             --require-typed-case Amazing_Hand_Finger_link --require-typed-case Amazing_Hand_Fingertip \
             --require-typed-case Amazing_Hand_Rotary_joint \
+            --require-typed-case Amazing_Hand_Actuation_arm \
             --output real-world-24-baseline.json
       - name: Retain all 24 public CAD results
         if: ${{ !cancelled() }}
