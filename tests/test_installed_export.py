@@ -31,15 +31,16 @@ class InstalledExportTest(unittest.TestCase):
                 "const {exportStep} = require('open-sldprt');"
                 "process.stdout.write(exportStep(require('node:fs').readFileSync(0)));",
             ]
-            native = (test_cube_reference.FIXTURE / "model.SLDPRT").read_bytes()
+            oracle = test_cube_reference.CubeReferenceTest()
+            native = (oracle.fixture / "model.SLDPRT").read_bytes()
             step = subprocess.run(command, input=native, cwd=consumer,
                                   capture_output=True, check=True).stdout
             output = consumer / "exported.step"
             output.write_bytes(step)
 
-            oracle = test_cube_reference.CubeReferenceTest()
-            original = test_cube_reference.FIXTURE / "model.step"
-            oracle.assert_geometry(oracle.measure(output), oracle.measure(original))
+            original = oracle.fixture / "model.step"
+            oracle.assert_geometry(oracle.measure(oracle.read_solid(output)),
+                                   oracle.measure(oracle.read_solid(original)))
 
             failed = subprocess.run(command, input=native[:32], cwd=consumer, capture_output=True)
             self.assertNotEqual(failed.returncode, 0)
