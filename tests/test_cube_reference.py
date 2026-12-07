@@ -9,7 +9,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
 from OCP.gp import gp_Pnt, gp_Trsf, gp_Vec
 from OCP.BRepClass3d import BRepClass3d_SolidClassifier
 from OCP.BRepAdaptor import BRepAdaptor_Surface
-from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder
+from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane
 from OCP.TopoDS import TopoDS
 from OCP.Bnd import Bnd_Box
 from OCP.BRepBndLib import BRepBndLib
@@ -190,3 +190,29 @@ class ConeTest(CubeReferenceTest):
                     self.assertAlmostEqual(cone.Axis().Direction().X(), 0, delta=1e-9)
                     self.assertAlmostEqual(cone.Axis().Direction().Z(), 0, delta=1e-9)
                 self.assertEqual(cones, 2)
+
+
+class LoftTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-loft"
+    expected = ((-5, 0, -5, 5, 10, 5), 739.8048832337074, [1, 6, 12])
+    digests = {
+        "model.SLDPRT": "3ec02e9bf6446f32040260f5924535892d2961e61fdf11afaf5c0bf8e8758973",
+        "model.step": "d57f3dd48fcfc4fbd18004569ad7cfd9eb8bad9a1202b2a2696f543372773662",
+    }
+
+    def test_spline_sides_and_planar_caps(self):
+        for source, shape in (("reference", self.read_solid(self.fixture / "model.step")),
+                              ("export", self.export_solid())):
+            with self.subTest(source=source):
+                kinds = []
+                faces = TopExp_Explorer(shape, TopAbs_FACE)
+                while faces.More():
+                    surface = BRepAdaptor_Surface(TopoDS.Face_s(faces.Current()))
+                    faces.Next()
+                    kinds.append(surface.GetType())
+                    if surface.GetType() == GeomAbs_BSplineSurface:
+                        # Direction labels may be exchanged without changing the patch.
+                        directions = [(surface.UDegree(), surface.NbUPoles()),
+                                      (surface.VDegree(), surface.NbVPoles())]
+                        self.assertCountEqual(directions, [(3, 10), (1, 2)])
+                self.assertCountEqual(kinds, [GeomAbs_BSplineSurface] * 4 + [GeomAbs_Plane] * 2)
