@@ -1,11 +1,12 @@
 import hashlib
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from scripts.verify_pair import ROOT
-from scripts.verify_real_world import ENGINES, measure, verified_asset
+from scripts.verify_real_world import ENGINES, load_manifest, measure, verified_asset, verify
 
 
 CUBE = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
@@ -34,3 +35,13 @@ class RealWorldRunnerTest(unittest.TestCase):
         asset["path"] = Path("..") / CUBE.name
         with self.assertRaisesRegex(ValueError, "source-relative"):
             verified_asset(CUBE.parent, asset)
+
+    def test_frozen_cohort_counts_unavailable_assets(self):
+        manifest = load_manifest(ROOT / "tests/real-world/cohort.json")
+        self.assertEqual(len(manifest["pairs"]), 12)
+        self.assertEqual(manifest["expected_native_years"], [2021, 2022, 2024])
+        with TemporaryDirectory() as directory:
+            report = verify(Path(directory), manifest)
+        self.assertEqual(report["unavailable_sources"], 12)
+        self.assertEqual(report["total"], 12)
+        self.assertEqual(report["counts"], {engine: {"source-error": 12} for engine in ENGINES})

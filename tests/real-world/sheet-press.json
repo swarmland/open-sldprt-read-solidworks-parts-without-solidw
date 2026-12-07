@@ -1,0 +1,166 @@
+{
+  "stage": "cohort-source",
+  "source": {
+    "repository": "https://osf.io/wqne2/",
+    "revision": "https://doi.org/10.1016/j.ohx.2024.e00566",
+    "license": "GPL-3.0-only",
+    "license_evidence": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/#tbl2"
+  },
+  "pairs": [
+    {
+      "id": "Mounting_Bracket",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Mounting Bracket.SLDPRT",
+        "url": "https://osf.io/download/9zy3u/?revision=2",
+        "osf_guid": "9zy3u",
+        "osf_file_version": 2,
+        "osf_version_record": "https://api.osf.io/v2/files/63e1dd439b908d00452add8c/versions/2/",
+        "sha256": "1c5c8f29412ba9325378ba8d22e387240f81d6fd870786c7b8faf7fc0f5d60a9"
+      },
+      "step": {
+        "path": "sheet-press/Mounting Bracket.STEP",
+        "url": "https://osf.io/download/v749z/?revision=2",
+        "osf_guid": "v749z",
+        "osf_file_version": 2,
+        "osf_version_record": "https://api.osf.io/v2/files/6371c0d864d67e2991a07ace/versions/2/",
+        "sha256": "5875faeb8caff27242e92c88ea970706e0da899ebe9572aff1f537e86a51f1b8"
+      }
+    },
+    {
+      "id": "Upper_Sheet_Metal_Enclosure",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Upper Sheet Metal Enclosure.SLDPRT",
+        "url": "https://osf.io/download/5pyu6/?revision=1",
+        "osf_guid": "5pyu6",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8f90647a5b7015f4102bb/versions/1/",
+        "sha256": "7633a83aa8d61bcb703ef0493d35d1bd18a25104a6a2495dc3749b6e57d4cc7f"
+      },
+      "step": {
+        "path": "sheet-press/Upper Sheet Metal Enclosure.STEP",
+        "url": "https://osf.io/download/qbmch/?revision=1",
+        "osf_guid": "qbmch",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e8e1c3ab490bbc46b855/versions/1/",
+        "sha256": "d4867334b5c179ced4129a0333d6c333cf5bfcbd845f994de609c31c2ce9c972"
+      }
+    },
+    {
+      "id": "Right_Lower_Enclosure",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/RH Lower Sheet Metal Enclosure.SLDPRT",
+        "url": "https://osf.io/download/3av27/?revision=1",
+        "osf_guid": "3av27",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e9d94e602e016d4104cb/versions/1/",
+        "sha256": "28f5d4e495fbdd76d1a4be1e20ddde19f1ae823fa6350a925b0b8ec3632b8072"
+      },
+      "step": {
+        "path": "sheet-press/RH Lower Sheet Metal Enclosure.STEP",
+        "url": "https://osf.io/download/eytfv/?revision=1",
+        "osf_guid": "eytfv",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e8de0d9acb0168c2dd1c/versions/1/",
+        "sha256": "aa66858a369b7f52bc215369dcf9296af4a8819e4e9eead6ec37d503e1d24f60"
+      }
+    },
+    {
+      "id": "Lower_Plate_Support",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Lower Plate Support.SLDPRT",
+        "url": "https://osf.io/download/7aqek/?revision=2",
+        "osf_guid": "7aqek",
+        "osf_file_version": 2,
+        "osf_version_record": "https://api.osf.io/v2/files/64c70fab9cbf0313dc1e479b/versions/2/",
+        "sha256": "b504cd3a49c9ec120df983c2266cd6fe2e5042c3d5f15b6cf9adc84d27f16986"
+      },
+      "step": {
+        "path": "sheet-press/Lower Plate Support.STEP",
+        "url": "https://osf.io/download/4zupv/?revision=2",
+        "osf_guid": "4zupv",
+        "osf_file_version": 2,
+        "osf_version_record": "https://api.osf.io/v2/files/64c71af7c7ab290eb8d4e03b/versions/2/",
+        "sha256": "2abf58420adfd358c66587a09032b4d864981cc9270d21051fc38d97fedee327"
+      }
+    },
+    {
+      "id": "Sheet_Mold_Frame",
+      "native_solidworks_year": 2021,
+      "native_save_code": 14000,
+      "step_exporter": "SolidWorks 2021",
+      "native": {
+        "path": "sheet-press/Sheet Mold Frame.SLDPRT",
+        "url": "https://osf.io/download/y254s/?revision=1",
+        "osf_guid": "y254s",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/63eb1a9eb3fed6046ce33ec2/versions/1/",
+        "sha256": "7d42fd915f3ac905873dcb49fa84a27724a2377c1359db16d46fe4fe473f18f2"
+      },
+      "step": {
+        "path": "sheet-press/Sheet Mold Frame.STEP",
+        "url": "https://osf.io/download/f5z3r/?revision=1",
+        "osf_guid": "f5z3r",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/63eb1ac2cb544b04289e5eff/versions/1/",
+        "sha256": "cb40639d50dccf81331e797520973a77b8d10926f16361f1394a9c1882dda7b5"
+      },
+      "comparison": "multi-solid"
+    },
+    {
+      "id": "Upper_Steel_Platen",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Upper Steel Platen.SLDPRT",
+        "url": "https://osf.io/download/5ht9d/?revision=1",
+        "osf_guid": "5ht9d",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e9dbc3ab490bc046bd7b/versions/1/",
+        "sha256": "081fdf393b93d7a12d8566bd9fc8b404be540dc91ddceb12dafc80f1ae593a49"
+      },
+      "step": {
+        "path": "sheet-press/Upper Steel Platen.STEP",
+        "url": "https://osf.io/download/tkx8a/?revision=1",
+        "osf_guid": "tkx8a",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e8e36d0cb80baf1a9451/versions/1/",
+        "sha256": "db71d4d7e932d16966e3b1434cf9d562463d03d527281af57c3560af1b83e658"
+      }
+    },
+    {
+      "id": "Outer_Framing_Wall",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Outer Framing Wall.SLDPRT",
+        "url": "https://osf.io/download/pmh5q/?revision=2",
+        "osf_guid": "pmh5q",
+        "osf_file_version": 2,
+        "osf_version_record": "https://api.osf.io/v2/files/6371caaa30bbfc294227e750/versions/2/",
+        "sha256": "5466bcde2c075aa6e817982b7f0fdc7289acf816cd6be9a71a1890eeb84a532e"
+      },
+      "step": {
+        "path": "sheet-press/Outer Framing Wall.STEP",
+        "url": "https://osf.io/download/c6spr/?revision=2",
+        "osf_guid": "c6spr",
+        "osf_file_version": 2,
+        "osf_version_record": "https://api.osf.io/v2/files/6371c0d930bbfc292427e933/versions/2/",
+        "sha256": "e587f112b86d1baa88abbb34b6e9758f43dd21f362987ea0bb7b061ec026931c"
+      }
+    }
+  ]
+}

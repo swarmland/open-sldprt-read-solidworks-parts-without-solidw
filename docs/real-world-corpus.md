@@ -16,10 +16,23 @@ The local project CLI passed the usual strict bounds, volume, exact entity-count
 
 Run `python scripts/verify_real_world.py /path/to/pinned-sprout-checkout --output real-world-pilot.json` with the repository's Node and Python verification dependencies installed. The runner checks the source hashes before scoring each part. Both engines independently read the native file and the same Open CASCADE verifier compares their output to the publisher's STEP. The report retains mismatches and processing errors. The separate controlled corpus remains a strict CI gate.
 
+## Frozen evaluation cohort
+
+The [frozen cohort](../tests/real-world/cohort.json) pins the five SPROUT pairs and [seven scientific sheet press pairs](../tests/real-world/sheet-press.json). Woods and colleagues published the press components as matching native and STEP files in Table 2, with GPL 3.0 terms for these CAD assets. Each entry pins the original OSF file version, its download URL and SHA-256. The files remain in their external archives with their own license terms. [Scientific sheet press design files](https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/#tbl2)
+
+| Saved native release | Included press parts |
+| --- | --- |
+| SolidWorks 2021 | Sheet mold frame, with four bodies in the native file |
+| SolidWorks 2022 | Mounting bracket, upper enclosure, right lower enclosure, lower plate support, upper steel platen and outer framing wall |
+
+The press set spans mounting, an enclosure, a guide support, a mold, a platen and a structural wall. The six-face base plate and the second handed lower enclosure are outside the freeze. The freeze keeps designs chosen for their role and provenance, including parts the current reader fails to reproduce.
+
+The `real-world-cohort` CI artifact records both converters' results for all 12 pairs. Its denominator includes export errors, comparison errors, mismatches and unavailable assets. The four-body mold frame currently exercises the limits of the single-solid verifier. The pass criterion uses the existing bounds, volume, directed material-difference and exact topology-count checks. The milestone requires 10 passes and independent project-owned native decoding that recovers at least two cases where the pinned upstream exporter fails.
+
+To run the cohort, use the pinned SPROUT checkout as the source directory and add `--manifest tests/real-world/cohort.json --fetch-osf` to the pilot command. The runner verifies the two source manifests before use and downloads the versioned OSF assets into the source directory.
+
 ## Admission and scoring
 
 Record the source project, redistribution terms, immutable asset version, file hashes, last saved native release, and evidence that the independent STEP came from the same part and revision. Keep each distinct multi-feature part once. Check the redistributable project-authored designs separately from supplier models. Preserve compile, conversion and geometric failures when scoring the frozen cohort.
 
 NIST's manufacturing test cases have clear reuse permission. The 2018 native files and separately published nominal STEP geometry stay outside this manifest until their same-part export provenance is established. SPROUT's `base_bottom_insert_simplified` is a separate multi-solid candidate outside the current single-solid pilot. [NIST model and STEP archive](https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0)
-
-The 12-part cohort remains open for sourcing. Its milestone requires 10 passes across at least three native SolidWorks releases, with at least two upstream failures recovered by project-owned decoding.

@@ -180,3 +180,14 @@ jobs:
           name: real-world-pilot
           path: real-world-pilot.json
           if-no-files-found: error
+      - name: Score the frozen real-world cohort
+        run: |
+          python scripts/verify_real_world.py real-world-corpus \
+            --manifest tests/real-world/cohort.json --fetch-osf --output real-world-cohort.json
+      - name: Retain frozen cohort evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-world-cohort
+          path: real-world-cohort.json
+          if-no-files-found: error
