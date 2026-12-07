@@ -65,6 +65,7 @@ def directed_distance(points, target_boundary):
     distance.SetDeflection(1e-10)
     distance.LoadS2(target_boundary)
     maximum = 0.0
+    witness = None
     for point in points:
         distance.LoadS1(BRepBuilderAPI_MakeVertex(point).Vertex())
         if not distance.Perform():
@@ -72,8 +73,16 @@ def directed_distance(points, target_boundary):
         value = distance.Value()
         if not math.isfinite(value) or value < 0:
             raise ValueError("Invalid point-to-STEP-boundary distance")
-        maximum = max(maximum, value)
-    return maximum
+        if witness is None or value > maximum:
+            sample = point.Coord()
+            # OCCT can return several solutions within the extrema deflection.
+            targets = (distance.PointOnShape2(index).Coord() for index in range(1, distance.NbSolution() + 1))
+            nearest = min(targets, key=lambda coords: (math.dist(sample, coords), coords))
+            if not all(math.isfinite(coord) for coord in sample + nearest):
+                raise ValueError("Invalid STEP boundary point coordinates")
+            maximum = value
+            witness = {"sample": sample, "nearest": nearest}
+    return maximum, witness
 
 
 def compare_boundaries(exported, reference, reference_bounds, *, limit_percent=SURFACE_DISTANCE_TOL_PERCENT):
@@ -88,13 +97,15 @@ def compare_boundaries(exported, reference, reference_bounds, *, limit_percent=S
         raise ValueError("Surface-distance limit is outside the measurable range")
     export_points, export_boundary = sample_boundary(exported, deflection)
     reference_points, reference_boundary = sample_boundary(reference, deflection)
-    export_distance = directed_distance(export_points, reference_boundary)
-    reference_distance = directed_distance(reference_points, export_boundary)
+    export_distance, export_witness = directed_distance(export_points, reference_boundary)
+    reference_distance, reference_witness = directed_distance(reference_points, export_boundary)
     maximum = max(export_distance, reference_distance)
     return {
         "method": "sampled_symmetric_hausdorff",
         "export_to_reference_mm": export_distance,
         "reference_to_export_mm": reference_distance,
+        "export_to_reference_points_mm": export_witness,
+        "reference_to_export_points_mm": reference_witness,
         "max_mm": maximum,
         "max_percent_of_reference_diagonal": 100 * (maximum / diagonal),
         "reference_diagonal_mm": diagonal,
