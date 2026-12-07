@@ -27,6 +27,17 @@ jobs:
       - name: Install the packed reader and verify its exported cube
         run: python -m unittest discover -s tests/package -v
 
+      - name: Compare supplemental SolidWorks 2017 production parts
+        run: |
+          python scripts/verify_real_world.py "$RUNNER_TEMP/openamrobot-2017" \
+            --manifest tests/real-world/openamrobot-2017.json --fetch-public --check-extended \
+            --output openamrobot-2017.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openamrobot-2017
+          path: openamrobot-2017.json
+          if-no-files-found: error
+
   corpus:
     name: Paired STEP corpus (${{ matrix.release }})
     runs-on: ubuntu-latest
