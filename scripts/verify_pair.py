@@ -151,12 +151,13 @@ def difference_volume(source, other):
     return volume(result)
 
 
-def compare(native, reference, *, allow_reference_wireframe=False):
+def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
+            options = ["--preserve-trimmed-cylinders"] if preserve_trimmed_cylinders else []
             subprocess.run(
-                ["node", ROOT / "bin/open-sldprt.js", "-"],
+                ["node", ROOT / "bin/open-sldprt.js", *options, "-"],
                 stdin=source, stdout=target, cwd=directory, check=True,
             )
         actual_shape = load_step(output)
@@ -181,6 +182,8 @@ def compare(native, reference, *, allow_reference_wireframe=False):
     if allow_reference_wireframe:
         report["comparison_scope"] = "export against the sole reference solid"
         report["omitted_reference_components"] = omitted
+    if preserve_trimmed_cylinders:
+        report["export_options"] = {"preserve_trimmed_cylinders": True}
     errors = []
     for field, source, other in (("extra_mm3", actual_shape, expected_shape),
                                  ("missing_mm3", expected_shape, actual_shape)):
@@ -206,13 +209,17 @@ if __name__ == "__main__":
     parser.add_argument("reference", type=Path)
     parser.add_argument("--allow-reference-wireframe", action="store_true",
                         help="Compare the sole reference solid and report detached edges, wires and vertices")
+    parser.add_argument("--preserve-trimmed-cylinders", action="store_true",
+                        help="Request preservation of bounded cylindrical patches in the native export")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
     with os.fdopen(os.dup(sys.stdout.fileno()), "w") as output:
         os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
         try:
-            report = compare(args.native, args.reference, allow_reference_wireframe=args.allow_reference_wireframe)
+            report = compare(args.native, args.reference,
+                             allow_reference_wireframe=args.allow_reference_wireframe,
+                             preserve_trimmed_cylinders=args.preserve_trimmed_cylinders)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:

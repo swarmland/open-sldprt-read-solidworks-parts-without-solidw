@@ -30,3 +30,18 @@ class PlateTest(unittest.TestCase):
         counts_match = report["export"]["counts"] == report["reference"]["counts"]
         self.assertEqual(report["passed"], counts_match)
         self.assertEqual(code, 0 if counts_match else 1)
+
+    def test_preserved_cylindrical_patches_match_nominal_solid(self):
+        code, report = verify(self.fixture / "model.SLDPRT", self.fixture / "nominal.step",
+                              "--allow-reference-wireframe", "--preserve-trimmed-cylinders")
+        self.assertEqual(code, 0, report)
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["export_options"], {"preserve_trimmed_cylinders": True})
+        self.assertEqual(report["omitted_reference_components"], {"wire": 3})
+        self.assertEqual(report["export"]["counts"], {"solids": 1, "faces": 158, "edges": 454})
+
+    def test_full_bore_still_matches_with_alternate_seams(self):
+        fixture = ROOT / "tests/fixtures/sw2022-through-hole"
+        code, report = verify(fixture / "model.SLDPRT", fixture / "model.step",
+                              "--preserve-trimmed-cylinders")
+        self.assertEqual(code, 0, report)

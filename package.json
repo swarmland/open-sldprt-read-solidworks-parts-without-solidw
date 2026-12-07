@@ -18,7 +18,8 @@
     "index.js",
     "bin/open-sldprt.js",
     "write-step.js",
-    "ellipse-arc.js"
+    "ellipse-arc.js",
+    "bounded-cylinders.js"
   ],
   "bin": {
     "open-sldprt": "bin/open-sldprt.js"
