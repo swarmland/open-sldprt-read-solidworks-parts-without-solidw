@@ -13,9 +13,9 @@ class MultipleSolidsTest(unittest.TestCase):
         self.right = BRepPrimAPI_MakeBox(gp_Pnt(6, 0, 0), 2, 3, 4).Shape()
         self.reference = [self.left, self.right]
 
-    def compare(self, exported):
+    def compare(self, exported, **checks):
         with patch("scripts.verify_multiple_solids.read_solids", side_effect=[exported, self.reference]):
-            return compare_multiple_steps("export", "reference")
+            return compare_multiple_steps("export", "reference", **checks)
 
     def test_reverse_order_matches_in_model_coordinates(self):
         report = self.compare(self.reference[::-1])
@@ -40,3 +40,18 @@ class MultipleSolidsTest(unittest.TestCase):
                 self.assertFalse(report["passed"])
                 self.assertEqual(len(report["unmatched_export"]), 1)
                 self.assertEqual(report["unmatched_reference"], [2])
+
+
+    def test_extended_checks_use_the_existing_match_order_and_keep_unmatched_bodies(self):
+        checks = {"check_topology": True, "surface_distance_limit_percent": 0.05}
+        report = self.compare(self.reference[::-1], **checks)
+        self.assertTrue(report["passed"])
+        for row, pair in zip(report["extended_comparisons"], report["matched"], strict=True):
+            self.assertEqual((row["export"], row["reference"]), (pair["export"], pair["reference"]))
+            comparison = row["comparison"]
+            self.assertTrue(comparison["brep_topology"]["isomorphic"])
+            self.assertEqual(comparison["surface_distance"]["max_mm"], 0)
+        report = self.compare([self.left], **checks)
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["unmatched_reference"], [2])
+        self.assertEqual(len(report["extended_comparisons"]), 1)

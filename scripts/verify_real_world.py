@@ -25,6 +25,7 @@ ENGINES = {
                  'process.stdout.write(require("sldprt").toSTEP(require("node:fs").readFileSync(0)).text)'],
     "project": ["node", ROOT / "bin/open-sldprt.js", "-"],
 }
+EXTENDED_CHECKS = {"check_topology": True, "surface_distance_limit_percent": 0.05}
 
 
 def verified_asset(source, asset, *, fetch=False):
@@ -63,7 +64,7 @@ def native_periodic_face_count(exported):
     return int(decoded[1]) if decoded else 0
 
 
-def measure(engine, native, reference, *, multi_solid=False, native_periodic=False):
+def measure(engine, native, reference, *, multi_solid=False, native_periodic=False, extended=False):
     command = ENGINES[engine]
     if native_periodic:
         command = [*command[:-1], "--native-periodic-rings", command[-1]]
@@ -77,7 +78,7 @@ def measure(engine, native, reference, *, multi_solid=False, native_periodic=Fal
         evidence = {"native_periodic_faces": native_periodic_face_count(exported)} if native_periodic else {}
         try:
             compare = compare_multiple_steps if multi_solid else compare_steps
-            result = compare(exported, reference)
+            result = compare(exported, reference, **(EXTENDED_CHECKS if extended else {}))
         except (OSError, ValueError, RuntimeError) as error:
             return {**evidence, "status": "comparison-error", "error": str(error).replace(str(exported), "exported STEP")}
         if "error" in result:
@@ -99,7 +100,7 @@ def load_manifest(path):
     return {**manifest, "pairs": cases, "sources": [part["source"] for part in parts]}
 
 
-def verify(source, manifest, *, fetch=False):
+def verify(source, manifest, *, fetch=False, extended=False):
     cases = []
     seen = set()
     unavailable = 0
@@ -121,7 +122,7 @@ def verify(source, manifest, *, fetch=False):
             multi_solid = case.get("comparison") == "multi-solid"
             results = {
                 engine: measure(engine, native, reference, multi_solid=multi_solid,
-                                native_periodic=frozen and engine == "project")
+                                native_periodic=frozen and engine == "project", extended=extended)
                 for engine in ENGINES
             }
         cases.append({
@@ -141,6 +142,15 @@ def verify(source, manifest, *, fetch=False):
         "cases": cases,
     }
     if "sources" in manifest:
+        report.update(sources=manifest["sources"], native_years=manifest["expected_native_years"])
+    else:
+        report["source_revision"] = manifest["source"]["revision"]
+
+    if extended:
+        if "sources" in manifest:
+            report["unavailable_sources"] = unavailable
+        report["extended_checks"] = EXTENDED_CHECKS
+    elif "sources" in manifest:
         recoveries = [
             case["fixture"] for case in cases
             if case["engines"]["upstream"]["status"] != "match"
@@ -150,11 +160,8 @@ def verify(source, manifest, *, fetch=False):
         target = manifest["target"]
         passed = (unavailable == 0 and report["counts"]["project"].get("match", 0) >= target["matches"]
                   and len(recoveries) >= target["project_decoding_recoveries"])
-        report.update(sources=manifest["sources"], native_years=manifest["expected_native_years"],
-                      target=target, unavailable_sources=unavailable,
+        report.update(target=target, unavailable_sources=unavailable,
                       native_decoding_recoveries=recoveries, milestone_passed=passed)
-    else:
-        report["source_revision"] = manifest["source"]["revision"]
     return report
 
 
@@ -164,10 +171,14 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", type=Path, default=ROOT / "tests/real-world/pilot.json")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fetch-osf", action="store_true", help="Fetch missing versioned OSF assets")
-    parser.add_argument("--require-target", action="store_true", help="Fail if the frozen cohort falls below its target")
+    scoring = parser.add_mutually_exclusive_group()
+    scoring.add_argument("--require-target", action="store_true", help="Fail if the frozen cohort falls below its target")
+    scoring.add_argument("--check-extended", action="store_true",
+                         help="Report exact B-Rep topology and 0.05%% sampled boundary distance")
     args = parser.parse_args()
     try:
-        report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_osf)
+        report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_osf,
+                        extended=args.check_extended)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     except (OSError, KeyError, ValueError) as error:
         parser.exit(2, f"{error}\n")
