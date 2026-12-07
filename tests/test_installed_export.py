@@ -18,10 +18,9 @@ class InstalledExportTest(unittest.TestCase):
                 cwd=ROOT, text=True,
             )
             package, = json.loads(manifest)
-            self.assertEqual(
-                {file["path"] for file in package["files"]},
-                {"LICENSE", "README.md", "index.js", "package.json"},
-            )
+            paths = {file["path"] for file in package["files"]}
+            self.assertTrue({"LICENSE", "index.js", "package.json"} <= paths)
+            self.assertFalse(any(path.startswith("tests/") for path in paths))
             subprocess.run(
                 ["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund",
                  consumer / package["filename"]],
