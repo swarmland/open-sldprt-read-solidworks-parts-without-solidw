@@ -1,4 +1,5 @@
 import hashlib
+import math
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -6,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.verify_pair import ROOT
-from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_extended_target, passes_topology_and_distance, pinned_public_url, verified_asset, verify
+from scripts.verify_real_world import ENGINES, adaptive_volume, load_manifest, measure, passes_extended_target, passes_topology_and_distance, pinned_public_url, verified_asset, verify
 
 
 CUBE = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
@@ -68,6 +69,39 @@ class RealWorldRunnerTest(unittest.TestCase):
         self.assertEqual(distance["reference_to_export_mm"], 0)
         self.assertNotIn("surface_distance", ordinary["comparison"])
 
+
+    def test_adaptive_volume_reports_both_solids_and_signed_delta(self):
+        cube = CUBE.with_suffix(".step")
+        bore = ROOT / "tests/fixtures/sw2022-through-hole/model.step"
+        for actual, reference, direction in ((cube, cube, 0), (cube, bore, 1), (bore, cube, -1)):
+            with self.subTest(actual=actual.parent.name, reference=reference.parent.name):
+                samples = adaptive_volume(actual, reference)["samples"]
+                self.assertEqual([row["relative_epsilon"] for row in samples], [1e-5, 1e-7, 1e-9])
+                for row in samples:
+                    self.assertAlmostEqual(row["export_mm3"] if direction >= 0 else row["reference_mm3"], 8000)
+                    self.assertEqual(row["delta_mm3"], row["export_mm3"] - row["reference_mm3"])
+                    if direction:
+                        self.assertGreater(row["delta_mm3"] * direction, 1e-6)
+                    else:
+                        self.assertAlmostEqual(row["delta_mm3"], 0)
+                    for key in ("export_relative_error_estimate", "reference_relative_error_estimate"):
+                        self.assertTrue(math.isfinite(row[key]))
+
+    def test_adaptive_volume_only_reports_eligible_failures(self):
+        reference = CUBE.with_suffix(".step")
+        match = measure("project", CUBE, reference, extended=True, report_adaptive_volume=True)
+        self.assertEqual(match["status"], "match")
+        self.assertNotIn("adaptive_volume", match)
+        mismatch = {**match["comparison"], "volume_delta_mm3": 0.01, "passed": False}
+        with patch("scripts.verify_real_world.compare_steps", return_value=mismatch):
+            without = measure("project", CUBE, reference, extended=True)
+            with_diagnostic = measure("project", CUBE, reference, extended=True, report_adaptive_volume=True)
+            self.assertEqual(len(with_diagnostic.pop("adaptive_volume")["samples"]), 3)
+            self.assertEqual(with_diagnostic, without)
+        mismatch["shell_topology"] = {"passed": False}
+        with patch("scripts.verify_real_world.compare_steps", return_value=mismatch):
+            ineligible = measure("project", CUBE, reference, extended=True, report_adaptive_volume=True)
+            self.assertNotIn("adaptive_volume", ineligible)
 
     def test_expanded_cohort_preserves_the_frozen_pairs_and_five_releases(self):
         frozen = load_manifest(ROOT / "tests/real-world/cohort.json")

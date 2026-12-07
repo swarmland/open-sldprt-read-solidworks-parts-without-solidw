@@ -88,6 +88,8 @@ The [24-pair manifest](../tests/real-world/cohort-24.json) keeps the original tw
 
 The `real-world-24-baseline` artifact reports every case and its independent exporter outcomes. The expanded gate requires every one of the 24 published pairs to pass exact topology, closed shell and the 0.05% sampled distance limit. Any missing or failing case fails the gate while the artifact retains all measured results. Run the extended command with `--manifest tests/real-world/cohort-24.json --fetch-public --require-extended-target 24`. All source CAD assets retain their original licenses in their external archives.
 
+The baseline job adds `--report-adaptive-volume` to diagnose single-solid project exports that pass topology and sampled distance but exceed the original absolute-volume tolerance. For those rows, `engines.project.adaptive_volume.samples` contains the export and reference volumes in mm³, the signed export-minus-reference delta, and OCCT's relative error estimates at integration epsilons of 1e-5, 1e-7, and 1e-9. Both STEP files use the verifier's ordinary import settings. These estimates describe integration, and the legacy result and extended gate use their existing measurements.
+
 ### Bounded 2023 cylinder and torus patches
 
 The optional decoder handles opposing bounded analytic patches in the SolidWorks 2023 native layout. Raw shell body pointers distinguish faces whose display IDs repeat across different solids. The decoder verifies the cylinder and torus frames, the opposing trim arcs and their oriented chart bounds. It retains the bounded negative-radial side as one face while the other analytic patches use the normal splitter.
