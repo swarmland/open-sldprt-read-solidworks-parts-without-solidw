@@ -76,6 +76,12 @@ The verifier converts STEP length units to millimetres before comparison. An inc
 
 The **Verify geometry** workflow also checks both complete pinned corpora on Ubuntu. Each release job verifies the exact fixture list and summarizes coverage, worst bounding-box, volume and relative surface-area deltas, and exact face, edge and vertex count agreement. Both jobs enable the 0.5% area check and the 0.01% sampled surface-distance check. The run's `paired-step-SW2011` and `paired-step-SW2022` artifacts contain the individual bounds, volume, topology and Boolean difference measurements. Inspect the report for a failed comparison to identify the fixture and its measured deltas.
 
+### SolidWorks 2026 cube resaves
+
+The SW2022 CI job also checks two original 2011 cubes that Kevin Rahhal resaved in SolidWorks 2026. The 10 mm and 20 mm resaves come from the separately pinned CC BY-SA 4.0 corpus revision `16dea40` and the original SolidWorks 2011 STEP references come from revision `2ffa194`. Both native files and their attribution records are read from the external corpus. [Credited 2026 resaves](https://github.com/blussyya/sldprt-research-dump/tree/16dea407193322b88056ffb5b6f3a434a77f311f/test%20files%20new/re-exports) · [Corpus license](https://github.com/blussyya/sldprt-research-dump/blob/16dea407193322b88056ffb5b6f3a434a77f311f/LICENSE) · [Original 2011 references](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2011)
+
+Download `sw2026-resave-comparisons` for the two cross-version reports. They use the same geometry, topology, units and sampled surface-distance checks as the paired corpus.
+
 ### Cylindrical face boundaries
 
 The default writer follows the seam convention of the controlled SolidWorks STEP exports. Some independent STEP references keep a cylindrical patch as one face when its boundary already consists of two axial lines and two circular arcs. To request that representation, call `exportStep(bytes, { preserveTrimmedCylinders: true })` or pass `--preserve-trimmed-cylinders` before the CLI input. Fully wrapped cylinders still receive seams. Models that require fitted curves, fitted surfaces or tolerant-edge handling use the standard writer.
