@@ -246,11 +246,7 @@ def material_probes(shapes, coordinates):
     return results
 
 
-def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
-            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
-            check_export_schema=False, check_topology=False, check_units=False, check_geometry_types=False,
-            surface_distance_limit_percent=None):
-    schema = None
+def compare(native, reference, *, preserve_trimmed_cylinders=False, **checks):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -259,13 +255,21 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
                 ["node", ROOT / "bin/open-sldprt.js", *options, "-"],
                 stdin=source, stdout=target, cwd=directory, check=True,
             )
-        if check_export_schema:
-            validate_export_envelope(output)
-        reader = read_step_model(output)
-        if check_export_schema:
-            schema = validate_export_model(reader)
-        export_units = read_units(reader) if check_units else None
-        actual_shape = single_solid(transfer_step_root(reader, output), output)
+        return compare_steps(output, reference, preserve_trimmed_cylinders=preserve_trimmed_cylinders, **checks)
+
+
+def compare_steps(exported, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
+            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
+            check_export_schema=False, check_topology=False, check_units=False, check_geometry_types=False,
+            surface_distance_limit_percent=None):
+    schema = None
+    if check_export_schema:
+        validate_export_envelope(exported)
+    reader = read_step_model(exported)
+    if check_export_schema:
+        schema = validate_export_model(reader)
+    export_units = read_units(reader) if check_units else None
+    actual_shape = single_solid(transfer_step_root(reader, exported), exported)
     reference_reader = read_step_model(reference) if check_units else None
     reference_units = read_units(reference_reader) if check_units else None
     if allow_reference_wireframe:
