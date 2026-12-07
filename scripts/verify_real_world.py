@@ -11,8 +11,10 @@ from urllib.parse import urlparse
 from urllib.request import urlopen
 
 if __package__:
+    from .verify_multiple_solids import compare_multiple_steps
     from .verify_pair import ROOT, compare_steps
 else:
+    from verify_multiple_solids import compare_multiple_steps
     from verify_pair import ROOT, compare_steps
 
 
@@ -53,7 +55,7 @@ def verified_asset(source, asset, *, fetch=False):
     return path
 
 
-def measure(engine, native, reference):
+def measure(engine, native, reference, *, multi_solid=False):
     with tempfile.TemporaryDirectory() as directory:
         exported = Path(directory) / "output.step"
         with native.open("rb") as source, exported.open("wb") as target:
@@ -62,7 +64,8 @@ def measure(engine, native, reference):
         if export.returncode:
             return {"status": "export-error", "exit_code": export.returncode, "error": export.stderr.strip()}
         try:
-            result = compare_steps(exported, reference)
+            compare = compare_multiple_steps if multi_solid else compare_steps
+            result = compare(exported, reference)
         except (OSError, ValueError, RuntimeError) as error:
             return {"status": "comparison-error", "error": str(error).replace(str(exported), "exported STEP")}
         if "error" in result:
@@ -102,7 +105,8 @@ def verify(source, manifest, *, fetch=False):
             unavailable += 1
             results = {engine: {"status": "source-error", "error": str(error)} for engine in ENGINES}
         else:
-            results = {engine: measure(engine, native, reference) for engine in ENGINES}
+            multi_solid = case.get("comparison") == "multi-solid"
+            results = {engine: measure(engine, native, reference, multi_solid=multi_solid) for engine in ENGINES}
         cases.append({
             "fixture": identifier,
             "native_solidworks_year": case["native_solidworks_year"],
