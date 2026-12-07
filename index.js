@@ -30,6 +30,13 @@ function inspectPart(part) {
   };
 }
 
+/** Return original boundary vertices in model-space millimetres. */
+function readVertices(part) {
+  return Array.from(readNativeModel(part).vertices.values(), ({ id, p }) => ({
+    vertexId: id, pointMm: p.map((metres) => metres * 1000),
+  }));
+}
+
 /** Return native cylindrical supporting surfaces in model-space millimetres. */
 function readCylindricalFaces(part) {
   const { faces } = readNativeModel(part);
@@ -41,4 +48,4 @@ function readCylindricalFaces(part) {
   }));
 }
 
-module.exports = { exportStep, inspectPart, readCylindricalFaces };
+module.exports = { exportStep, inspectPart, readCylindricalFaces, readVertices };

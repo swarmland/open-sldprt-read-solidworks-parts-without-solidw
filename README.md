@@ -91,3 +91,7 @@ The two release jobs also compare native body counts, face counts and surface-ty
 Call `readCylindricalFaces(partBytes)` for one record per native cylindrical face. Each record contains a file-local `faceId`, an `axisPointMm` in model-space millimetres, a dimensionless unit vector `axisDirection`, and a `radiusMm`. A part with no cylindrical faces returns an empty array. The axis point locates the infinite supporting line. The face's trimming curves determine its physical length. A hole wall and a rounded exterior edge can both have cylindrical support.
 
 For the 2022 through-hole fixture, the axis passes through (5, 5, 10) mm, points along negative Z and has radius 2.5 mm.
+
+### Read native vertices
+
+`readVertices(partBytes)` returns an array of `{ vertexId, pointMm }` records. Each point is an XYZ triple in model-space millimetres. IDs belong to the source file. For the translated prism the coordinates span (50, 50, 0) to (60, 60, 10) mm. A full sphere has an empty native vertex list even though STEP export introduces seam vertices. Curved surfaces can extend beyond their vertices, so these points alone cannot determine a general part's bounds.
