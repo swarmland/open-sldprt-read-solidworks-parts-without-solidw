@@ -99,3 +99,9 @@ The resulting print-validation model matches across all five published solids. T
 Two native faces can use the same analytic support record. The decoder accepts the second face only when both face records refer to the same support and the native forward and backward support links form a reciprocal pair. It verifies signed circle traversal before inserting the shared STEP seam. Reversed rings keep their decreasing parameter ranges when partitioned at the seam.
 
 The published `Electrical_Enclosure_Support_Leg` now retains all six decoded boundary faces and matches 24 faces, 70 edges and 48 vertices. Both directional material differences and the legacy volume difference are zero in the local verification. CI requires its exact topology and sampled distance alongside the other repaired cases.
+
+### Bounded analytic trim charts from SolidWorks 2020
+
+The optional SolidWorks 2020 path reads the native directed face loop, analytic support axes and edge intervals. It retains a bounded face when its directed trims have exactly two interior crossings of the negative ray, avoid the positive-ray cut, and enclose the intended chart region. Circle-plane crossings use the analytic roots. A fitted trim can rule out a crossing only when its support hull, padded by the recorded fit error, lies on one side of the cut. Torus patches also need a single axial half.
+
+The published Finger link matches 116 faces, 298 edges and 186 vertices. Fingertip matches 58 faces, 152 edges and 94 vertices. Both meet exact geometry-typed incidence, closed shell and both sampled distance criteria, with zero directed Boolean differences. Their absolute-volume differences remain in the baseline report.

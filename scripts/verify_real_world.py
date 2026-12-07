@@ -85,6 +85,9 @@ def native_decode_evidence(exported):
     patches = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT retained ([1-9][0-9]*) native bounded patches'\),", header)
     if patches:
         evidence["native_bounded_patches"] = int(patches[1])
+    charts = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT retained ([1-9][0-9]*) native analytic trim charts'\),", header)
+    if charts:
+        evidence["native_analytic_trim_charts"] = int(charts[1])
     return evidence
 
 
