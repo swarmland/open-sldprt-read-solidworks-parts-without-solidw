@@ -8,7 +8,8 @@ from pathlib import Path
 PAIR_VERIFIER = Path(__file__).resolve().with_name("verify_pair.py")
 
 
-def verify_directory(root, *, check_surface_area=False, check_vertices=False, check_surface_distance=False):
+def verify_directory(root, *, check_surface_area=False, check_vertices=False, check_surface_distance=False,
+                     check_shells=False):
     cases = []
     totals = {"match": 0, "mismatch": 0, "error": 0}
     try:
@@ -23,6 +24,8 @@ def verify_directory(root, *, check_surface_area=False, check_vertices=False, ch
         options.append("--check-vertices")
     if check_surface_distance:
         options.append("--check-surface-distance")
+    if check_shells:
+        options.append("--check-shells")
     for folder in folders:
         run = subprocess.run(
             [sys.executable, PAIR_VERIFIER, *options, folder / "model.SLDPRT", folder / "model.step"],
@@ -49,8 +52,10 @@ if __name__ == "__main__":
     parser.add_argument("--check-vertices", action="store_true", help="Require exact unique STEP vertex counts")
     parser.add_argument("--check-surface-distance", action="store_true",
                         help="Require sampled symmetric Hausdorff distance within 0.1% of the reference diagonal")
+    parser.add_argument("--check-shells", action="store_true", help="Require matching closed oriented STEP shells")
     args = parser.parse_args()
     status, report = verify_directory(args.root, check_surface_area=args.check_surface_area,
-                                      check_vertices=args.check_vertices, check_surface_distance=args.check_surface_distance)
+                                      check_vertices=args.check_vertices, check_surface_distance=args.check_surface_distance,
+                                      check_shells=args.check_shells)
     print(json.dumps(report, indent=2))
     sys.exit(status)

@@ -29,8 +29,10 @@ from OCP.TopExp import TopExp
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
 if __package__:
+    from .shell_checks import compare_shells
     from .surface_distance import compare_boundaries
 else:
+    from shell_checks import compare_shells
     from surface_distance import compare_boundaries
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -230,7 +232,7 @@ def material_probes(shapes, coordinates):
 
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
-            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False):
+            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -272,6 +274,10 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         report["tolerances"]["surface_area_percent"] = SURFACE_AREA_TOL_PERCENT
         area_tolerance = reference_area * (SURFACE_AREA_TOL_PERCENT / 100)
         area_matches = reference_area - area_tolerance <= actual_area <= reference_area + area_tolerance
+    shells_match = True
+    if check_shells:
+        report["shell_topology"] = compare_shells(actual_shape, expected_shape)
+        shells_match = report["shell_topology"]["passed"]
     distance_matches = True
     if check_surface_distance:
         distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"])
@@ -301,6 +307,7 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
             and actual["counts"] == expected["counts"]
             and area_matches
             and distance_matches
+            and shells_match
         )
     return report
 
@@ -320,6 +327,7 @@ if __name__ == "__main__":
     parser.add_argument("--check-vertices", action="store_true", help="Require exact unique STEP vertex counts")
     parser.add_argument("--check-surface-distance", action="store_true",
                         help="Require sampled symmetric Hausdorff distance within 0.1% of the reference diagonal")
+    parser.add_argument("--check-shells", action="store_true", help="Require matching closed oriented STEP shells")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -330,7 +338,7 @@ if __name__ == "__main__":
                              allow_reference_wireframe=args.allow_reference_wireframe,
                              preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
                              check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
-                             check_surface_distance=args.check_surface_distance)
+                             check_surface_distance=args.check_surface_distance, check_shells=args.check_shells)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
