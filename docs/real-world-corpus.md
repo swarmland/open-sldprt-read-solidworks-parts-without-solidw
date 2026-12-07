@@ -12,7 +12,9 @@ The two paths for each part have matching design names and were last updated tog
 | `SpoolGuideLarge` | Guide plate with an opening and several cylindrical fixing holes |
 | `plate_corner_holder` | Interior mounting bracket with planar, cylindrical, conical and curved surfaces |
 
-The local project CLI passed the usual strict bounds, volume, exact entity-count and directed-volume comparisons on the bearing plate, motor plate and spool guide. It produced 60 faces and 134 edges for `SpoolBig`, compared with 59 faces and 129 edges in the reference. `plate_corner_holder` matched the entity counts and differed in volume by about −0.80545 mm³. These are exploratory pilot results. A separate runner will record both the upstream exact exporter and the project CLI on every pilot pair. [Base parts](https://sprout-mitll.github.io/sprout/cad/new-base-cad.html) · [Compute box parts](https://sprout-mitll.github.io/sprout/cad/new-compute-box.html)
+The local project CLI passed the usual strict bounds, volume, exact entity-count and directed-volume comparisons on the bearing plate, motor plate and spool guide. It produced 60 faces and 134 edges for `SpoolBig`, compared with 59 faces and 129 edges in the reference. `plate_corner_holder` matched the entity counts and differed in volume by about −0.80545 mm³. These are exploratory pilot results. The CI artifact `real-world-pilot` records both the upstream exact exporter and the project CLI on every pilot pair. [Base parts](https://sprout-mitll.github.io/sprout/cad/new-base-cad.html) · [Compute box parts](https://sprout-mitll.github.io/sprout/cad/new-compute-box.html)
+
+Run `python scripts/verify_real_world.py /path/to/pinned-sprout-checkout --output real-world-pilot.json` with the repository's Node and Python verification dependencies installed. The runner checks the source hashes before scoring each part. Both engines independently read the native file and the same Open CASCADE verifier compares their output to the publisher's STEP. The report retains mismatches and processing errors. The separate controlled corpus remains a strict CI gate.
 
 ## Admission and scoring
 
