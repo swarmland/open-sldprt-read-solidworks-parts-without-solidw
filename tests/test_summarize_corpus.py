@@ -1,0 +1,45 @@
+import unittest
+
+from scripts.summarize_corpus import RELEASE_FIXTURES, summarize
+
+
+class CorpusSummaryTest(unittest.TestCase):
+    def setUp(self):
+        self.report = {"cases": [
+            {
+                "fixture": name,
+                "status": "match",
+                "result": {
+                    "bounds_delta_mm": [0, 0, 0, 0, 0, -2e-9],
+                    "volume_delta_mm3": 3e-9,
+                    "export": {"counts": {"faces": 6}},
+                    "reference": {"counts": {"faces": 6}},
+                },
+            }
+            for name in RELEASE_FIXTURES["SW2022"]
+        ]}
+
+    def test_summary_uses_absolute_deltas_and_all_face_counts(self):
+        self.report["cases"][1]["result"]["volume_delta_mm3"] = -4e-9
+        summary = summarize(self.report, "SW2022")
+        self.assertIn("Reviewed fixtures passing strict comparison: 24/24", summary)
+        self.assertIn("delta: 2e-09 mm", summary)
+        self.assertIn("delta: 4e-09 mm³", summary)
+        self.assertIn("Matching face counts: 24/24", summary)
+
+    def test_missing_case_fails(self):
+        self.report["cases"].pop()
+        with self.assertRaisesRegex(ValueError, "missing: C24_cube_sw2022_native"):
+            summarize(self.report, "SW2022")
+
+    def test_same_length_substitution_or_duplicate_fails(self):
+        for name in ("C99_unreviewed", "C23_cube_sw2011_to_2022"):
+            with self.subTest(name=name):
+                self.report["cases"][-1]["fixture"] = name
+                with self.assertRaisesRegex(ValueError, f"unexpected or repeated: {name}"):
+                    summarize(self.report, "SW2022")
+
+    def test_failed_comparison_does_not_produce_a_success_summary(self):
+        self.report["cases"][0]["status"] = "mismatch"
+        with self.assertRaisesRegex(ValueError, "failed comparisons: C00_cube_10mm"):
+            summarize(self.report, "SW2022")

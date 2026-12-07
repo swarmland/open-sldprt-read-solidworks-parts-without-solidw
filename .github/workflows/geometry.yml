@@ -35,10 +35,8 @@ jobs:
       matrix:
         include:
           - release: SW2011
-            cases: 25
             record: build_results_2011.json
           - release: SW2022
-            cases: 24
             record: build_results.json
     steps:
       - uses: actions/checkout@v4
@@ -85,23 +83,12 @@ jobs:
           CORPUS_ROOT: controlled-corpus/test files new/${{ matrix.release }}
           BUILD_RECORD: controlled-corpus/test files new/${{ matrix.record }}
         run: node --test tests/corpus/*.test.js
-      - name: Compare every fixture
+      - name: Verify coverage and geometry for every fixture
         env:
           RELEASE: ${{ matrix.release }}
-          EXPECTED_CASES: ${{ matrix.cases }}
         run: |
           python scripts/verify_corpus.py "controlled-corpus/test files new/$RELEASE" > "$RELEASE.json"
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          report = json.loads(Path(os.environ["RELEASE"] + ".json").read_text())
-          expected = int(os.environ["EXPECTED_CASES"])
-          print(report["totals"])
-          if len(report["cases"]) != expected or report["totals"]["match"] != expected:
-              raise SystemExit(f"Expected {expected} matching cases")
-          PY
+          python scripts/summarize_corpus.py "$RELEASE" "$RELEASE.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Check cylindrical surfaces and two-bore revisions
         env:
           CORPUS_ROOT: controlled-corpus/test files new/${{ matrix.release }}
