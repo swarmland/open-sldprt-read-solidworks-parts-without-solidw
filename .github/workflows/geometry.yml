@@ -61,6 +61,8 @@ jobs:
             /test files new/${{ matrix.record }}
             /test files new/SW2011/C22_cube_sw2011_native/model.SLDPRT
             /test files new/SW2011/C22_cube_sw2011_native/model.step
+            /test files new/SW2011/C00_cube_10mm/model.step
+            /test files new/SW2011/C01_cube_20mm/model.step
       - name: Compare the 2011 cube with its 2022 resave
         if: matrix.release == 'SW2022'
         env:
@@ -102,4 +104,37 @@ jobs:
         with:
           name: paired-step-${{ matrix.release }}
           path: ${{ matrix.release }}.json
+          if-no-files-found: error
+      - name: Check out the credited SolidWorks 2026 resaves
+        if: matrix.release == 'SW2022'
+        uses: actions/checkout@v4
+        with:
+          repository: blussyya/sldprt-research-dump
+          ref: 16dea407193322b88056ffb5b6f3a434a77f311f
+          path: resaved-corpus
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE
+            /test files new/re-exports/C00_cube_10mm-2011-to-2026/model.SLDPRT
+            /test files new/re-exports/C00_cube_10mm-2011-to-2026/credits.md
+            /test files new/re-exports/C01_cube_20mm-2011-to-2026/model.SLDPRT
+            /test files new/re-exports/C01_cube_20mm-2011-to-2026/credits.md
+      - name: Compare SolidWorks 2026 resaves with their original 2011 STEP
+        if: matrix.release == 'SW2022'
+        run: |
+          mkdir sw2026-resaves
+          for fixture in C00_cube_10mm C01_cube_20mm; do
+            python scripts/verify_pair.py \
+              --check-surface-area --check-vertices --surface-distance-limit-percent 0.01 \
+              --check-shells --check-export-schema --check-topology --check-units --check-geometry-types \
+              "resaved-corpus/test files new/re-exports/$fixture-2011-to-2026/model.SLDPRT" \
+              "controlled-corpus/test files new/SW2011/$fixture/model.step" > "sw2026-resaves/$fixture.json"
+          done
+      - name: Retain SolidWorks 2026 resave measurements
+        if: ${{ !cancelled() && matrix.release == 'SW2022' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: sw2026-resave-comparisons
+          path: sw2026-resaves/*.json
           if-no-files-found: error
