@@ -1,12 +1,33 @@
 const { readBrep, brep } = require("sldprt");
 const { writeStep } = require("./write-step");
 
-/** Convert native SLDPRT bytes to an ISO 10303-21 STEP document. */
-function exportStep(part) {
+function readNativeModel(part) {
   if (!(part instanceof Uint8Array)) {
     throw new TypeError("Expected SLDPRT bytes as a Buffer or Uint8Array");
   }
-  return writeStep(brep.model(readBrep(part).parsed));
+  return brep.model(readBrep(part).parsed);
 }
 
-module.exports = { exportStep };
+/** Convert native SLDPRT bytes to an ISO 10303-21 STEP document. */
+function exportStep(part) {
+  return writeStep(readNativeModel(part));
+}
+
+/** Inspect the geometry stored in the native boundary representation. */
+function inspectPart(part) {
+  const model = readNativeModel(part);
+  const facesBySurface = {};
+  for (const { surface } of model.faces) {
+    const kind = surface.type;
+    facesBySurface[kind] = (facesBySurface[kind] || 0) + 1;
+  }
+  return {
+    bodies: model.bodies.length,
+    faces: model.faces.length,
+    edges: model.edges.size,
+    vertices: model.vertices.size,
+    facesBySurface,
+  };
+}
+
+module.exports = { exportStep, inspectPart };
