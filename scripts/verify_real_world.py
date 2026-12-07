@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -55,22 +56,33 @@ def verified_asset(source, asset, *, fetch=False):
     return path
 
 
-def measure(engine, native, reference, *, multi_solid=False):
+def native_periodic_face_count(exported):
+    with exported.open("rb") as step:
+        header = step.read(512).split(b"ENDSEC;", 1)[0]
+    decoded = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native periodic faces'\),", header)
+    return int(decoded[1]) if decoded else 0
+
+
+def measure(engine, native, reference, *, multi_solid=False, native_periodic=False):
+    command = ENGINES[engine]
+    if native_periodic:
+        command = [*command[:-1], "--native-periodic-rings", command[-1]]
     with tempfile.TemporaryDirectory() as directory:
         exported = Path(directory) / "output.step"
         with native.open("rb") as source, exported.open("wb") as target:
-            export = subprocess.run(ENGINES[engine], stdin=source, stdout=target, stderr=subprocess.PIPE,
+            export = subprocess.run(command, stdin=source, stdout=target, stderr=subprocess.PIPE,
                                     text=True, cwd=ROOT)
         if export.returncode:
             return {"status": "export-error", "exit_code": export.returncode, "error": export.stderr.strip()}
+        evidence = {"native_periodic_faces": native_periodic_face_count(exported)} if native_periodic else {}
         try:
             compare = compare_multiple_steps if multi_solid else compare_steps
             result = compare(exported, reference)
         except (OSError, ValueError, RuntimeError) as error:
-            return {"status": "comparison-error", "error": str(error).replace(str(exported), "exported STEP")}
+            return {**evidence, "status": "comparison-error", "error": str(error).replace(str(exported), "exported STEP")}
         if "error" in result:
-            return {"status": "comparison-error", "comparison": result}
-        return {"status": "match" if result["passed"] else "mismatch", "comparison": result}
+            return {**evidence, "status": "comparison-error", "comparison": result}
+        return {**evidence, "status": "match" if result["passed"] else "mismatch", "comparison": result}
 
 
 def load_manifest(path):
@@ -91,6 +103,7 @@ def verify(source, manifest, *, fetch=False):
     cases = []
     seen = set()
     unavailable = 0
+    frozen = manifest["stage"] == "frozen"
     for case in manifest["pairs"]:
         identifier = case["id"]
         if identifier in seen:
@@ -100,13 +113,17 @@ def verify(source, manifest, *, fetch=False):
             native = verified_asset(source, case["native"], fetch=fetch)
             reference = verified_asset(source, case["step"], fetch=fetch)
         except (OSError, ValueError) as error:
-            if manifest["stage"] != "frozen":
+            if not frozen:
                 raise
             unavailable += 1
             results = {engine: {"status": "source-error", "error": str(error)} for engine in ENGINES}
         else:
             multi_solid = case.get("comparison") == "multi-solid"
-            results = {engine: measure(engine, native, reference, multi_solid=multi_solid) for engine in ENGINES}
+            results = {
+                engine: measure(engine, native, reference, multi_solid=multi_solid,
+                                native_periodic=frozen and engine == "project")
+                for engine in ENGINES
+            }
         cases.append({
             "fixture": identifier,
             "native_solidworks_year": case["native_solidworks_year"],
@@ -124,8 +141,18 @@ def verify(source, manifest, *, fetch=False):
         "cases": cases,
     }
     if "sources" in manifest:
+        recoveries = [
+            case["fixture"] for case in cases
+            if case["engines"]["upstream"]["status"] != "match"
+            and case["engines"]["project"]["status"] == "match"
+            and case["engines"]["project"].get("native_periodic_faces", 0) > 0
+        ]
+        target = manifest["target"]
+        passed = (unavailable == 0 and report["counts"]["project"].get("match", 0) >= target["matches"]
+                  and len(recoveries) >= target["project_decoding_recoveries"])
         report.update(sources=manifest["sources"], native_years=manifest["expected_native_years"],
-                      target=manifest["target"], unavailable_sources=unavailable)
+                      target=target, unavailable_sources=unavailable,
+                      native_decoding_recoveries=recoveries, milestone_passed=passed)
     else:
         report["source_revision"] = manifest["source"]["revision"]
     return report
@@ -137,6 +164,7 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", type=Path, default=ROOT / "tests/real-world/pilot.json")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--fetch-osf", action="store_true", help="Fetch missing versioned OSF assets")
+    parser.add_argument("--require-target", action="store_true", help="Fail if the frozen cohort falls below its target")
     args = parser.parse_args()
     try:
         report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_osf)
@@ -145,3 +173,5 @@ if __name__ == "__main__":
         parser.exit(2, f"{error}\n")
     if report.get("unavailable_sources"):
         parser.exit(2, "Some frozen CAD assets could not be verified. See the retained report.\n")
+    if args.require_target and not report.get("milestone_passed"):
+        parser.exit(1, "The frozen cohort falls below its target. See the retained report.\n")

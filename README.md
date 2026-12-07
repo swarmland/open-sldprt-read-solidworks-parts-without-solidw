@@ -30,7 +30,7 @@ Run `npm test` for the byte-input API and follow the [fixture instructions](test
 
 Run `npm run --silent benchmark` after `npm ci` to benchmark the largest checked-in native part across both fixture collections. The default path is relative to the repository. Pass a paired corpus directory to measure its largest input and report its path relative to that corpus. The JSON report identifies the input by size and SHA-256. Each of three fresh Node processes times only the conversion and reports its whole-process peak resident memory in KiB. Use the reported Node version and operating system when comparing runs. This command needs only the converter's runtime dependencies. The hosted build retains the default report as `benchmark-repository` before installing the Python CAD dependency. Each hosted release job runs the same benchmark over its complete pinned corpus. Download the workflow artifacts named `benchmark-SW2011` and `benchmark-SW2022` for the input identity and all three timing and memory samples.
 
-The [real-world CAD pilot](docs/real-world-corpus.md) tracks licensed, same-part STEP comparisons for published multi-feature hardware.
+The [real-world CAD cohort](docs/real-world-corpus.md) tracks licensed, same-part STEP comparisons for published multi-feature hardware.
 
 ## Compare a native part with its STEP reference
 
@@ -87,6 +87,8 @@ Download `sw2026-resave-comparisons` for the two cross-version reports. They use
 ### Cylindrical face boundaries
 
 The default writer follows the seam convention of the controlled SolidWorks STEP exports. Some independent STEP references keep a cylindrical patch as one face when its boundary already consists of two axial lines and two circular arcs. To request that representation, call `exportStep(bytes, { preserveTrimmedCylinders: true })` or pass `--preserve-trimmed-cylinders` before the CLI input. Fully wrapped cylinders still receive seams. Models that require fitted curves, fitted surfaces or tolerant-edge handling use the standard writer.
+
+For compatible two-ring cylindrical and conical faces, pass `--native-periodic-rings` or call `exportStep(bytes, { nativePeriodicRings: true })`. The project reads the ring topology and analytic coefficients from the native partition and exports one periodic face with a shared seam. Other inputs use the standard export path. See the [frozen real-world results](docs/real-world-corpus.md#native-decoding-recoveries) for tested parts, supported layout and dependency attribution.
 
 For the NIST FTC-09 plate, the alternate representation matches the nominal solid with 158 faces and 454 edges. Reproduce the comparison from the checkout:
 

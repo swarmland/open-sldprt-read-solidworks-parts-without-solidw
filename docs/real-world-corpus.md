@@ -36,3 +36,20 @@ To run the cohort, use the pinned SPROUT checkout as the source directory and ad
 Record the source project, redistribution terms, immutable asset version, file hashes, last saved native release, and evidence that the independent STEP came from the same part and revision. Keep each distinct multi-feature part once. Check the redistributable project-authored designs separately from supplier models. Preserve compile, conversion and geometric failures when scoring the frozen cohort.
 
 NIST's manufacturing test cases have clear reuse permission. The 2018 native files and separately published nominal STEP geometry stay outside this manifest until their same-part export provenance is established. SPROUT's `base_bottom_insert_simplified` is a separate multi-solid candidate outside the current single-solid pilot. [NIST model and STEP archive](https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0)
+
+## Native decoding recoveries
+
+The frozen run enables `--native-periodic-rings` only on the project CLI. The pinned upstream run calls the dependency's ordinary exporter independently. The project reads supported big-endian Parasolid FACE, LOOP, FIN, EDGE, CIRCLE, CYLINDER and CONE records directly from the inflated partition. It validates two reciprocal closed ring boundaries and uses the saved axes, radii, orientation and incidence to construct one periodic face with a shared STEP seam. If the ring and surface start directions differ, adjoining faces share the resulting ring segments.
+
+The Apache-2.0 [solidworks-converters](https://github.com/blussyya/solidworks-converters) dependency still handles container and partition extraction, record locations, all other records, and STEP serialization. The optional project decoder checks the binary layout for schema `SCH_3301255_33103_13006`. Unsupported layouts and incompatible surrounding geometry use the ordinary export path. The STEP reference is read only by the independent verifier.
+
+The score counts a decoding recovery only when the upstream output fails the original criterion, the project output passes, and the generated STEP header records a positive native decode count. With the independent four-body comparison in place, upstream matches 6/12 and the project matches 10/12. The recovered cases are `Mounting_Bracket`, `Right_Lower_Enclosure`, `Upper_Steel_Platen`, and `Outer_Framing_Wall`. `SpoolBig` and `plate_corner_holder` remain mismatches. CI requires the fixed 10/12 and two-recovery targets and retains the full report.
+
+Run the cohort with `--require-target` to reproduce the CI gate. Each project result includes the decoded face count and each single-solid comparison retains the bounds, topology, volume and directed material differences.
+
+| Recovered pair | Faces decoded from native records | STEP faces | STEP edges |
+| --- | ---: | ---: | ---: |
+| Mounting_Bracket | 1 | 16 | 42 |
+| Right_Lower_Enclosure | 1 | 29 | 66 |
+| Upper_Steel_Platen | 24 | 30 | 72 |
+| Outer_Framing_Wall | 2 | 30 | 84 |

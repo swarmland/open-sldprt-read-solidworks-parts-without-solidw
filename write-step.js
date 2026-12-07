@@ -8,7 +8,25 @@ const { cubicEllipseArc } = require("./ellipse-arc");
 
 const { splitKeepingBoundedCylinders } = require("./bounded-cylinders");
 
-function writeStep(model, { preserveTrimmedCylinders = false } = {}) {
+const { withPeriodicRings } = require("./periodic-ring-export");
+
+function adaptEllipseArcs(model) {
+  for (const edge of model.edges.values()) {
+    if (edge.curve.type !== "ellipse" || edge.pcurves?.length) continue;
+    // The writer uses sameSense for traversal. Keep the curve parameter increasing.
+    const arc = cubicEllipseArc(edge.curve, Math.min(edge.t0, edge.t1), Math.max(edge.t0, edge.t1));
+    if (arc) edge.curve = arc;
+  }
+}
+
+function writeStep(model, { preserveTrimmedCylinders = false } = {}, candidates = null) {
+  if (candidates) {
+    const periodic = withPeriodicRings(model, candidates);
+    if (periodic) {
+      adaptEllipseArcs(periodic);
+      return step.write(periodic, { description: `Open SLDPRT decoded ${candidates.size} native periodic faces` });
+    }
+  }
   const [face] = model.faces;
   const wholeSphere = model.faces.length === 1 && face.surface?.type === "sphere" &&
     face.loops.length === 0 && model.edges.size === 0 && model.vertices.size === 0 &&
@@ -25,12 +43,7 @@ function writeStep(model, { preserveTrimmedCylinders = false } = {}) {
     const kept = preserveTrimmedCylinders && splitKeepingBoundedCylinders(resolved);
     if (!kept && !hasEllipse) return fromNative(model).text;
     const bounded = kept || split(resolved);
-    for (const edge of bounded.edges.values()) {
-      if (edge.curve.type !== "ellipse" || edge.pcurves?.length) continue;
-      // The writer uses sameSense for traversal. Keep the curve parameter increasing.
-      const arc = cubicEllipseArc(edge.curve, Math.min(edge.t0, edge.t1), Math.max(edge.t0, edge.t1));
-      if (arc) edge.curve = arc;
-    }
+    adaptEllipseArcs(bounded);
     return step.write(bounded);
   }
 
