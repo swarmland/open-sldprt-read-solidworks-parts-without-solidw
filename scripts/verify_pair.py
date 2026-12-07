@@ -28,6 +28,11 @@ from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_EDGE, TopAbs_FA
 from OCP.TopExp import TopExp
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
+if __package__:
+    from .surface_distance import compare_boundaries
+else:
+    from surface_distance import compare_boundaries
+
 ROOT = Path(__file__).resolve().parents[1]
 LENGTH_TOL_MM = 1e-6
 VOLUME_TOL_MM3 = 1e-6
@@ -225,7 +230,7 @@ def material_probes(shapes, coordinates):
 
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
-            probes=(), check_surface_area=False, check_vertices=False):
+            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -267,6 +272,11 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         report["tolerances"]["surface_area_percent"] = SURFACE_AREA_TOL_PERCENT
         area_tolerance = reference_area * (SURFACE_AREA_TOL_PERCENT / 100)
         area_matches = reference_area - area_tolerance <= actual_area <= reference_area + area_tolerance
+    distance_matches = True
+    if check_surface_distance:
+        distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"])
+        report["surface_distance"] = distance
+        distance_matches = distance["max_mm"] <= distance["limit_mm"]
     if allow_reference_wireframe:
         report["comparison_scope"] = "export against the sole reference solid"
         report["omitted_reference_components"] = omitted
@@ -290,6 +300,7 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
             and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, report["extra_mm3"], report["missing_mm3"]))
             and actual["counts"] == expected["counts"]
             and area_matches
+            and distance_matches
         )
     return report
 
@@ -307,6 +318,8 @@ if __name__ == "__main__":
     parser.add_argument("--check-surface-area", action="store_true",
                         help=f"Require surface area within {SURFACE_AREA_TOL_PERCENT:g}% of the reference")
     parser.add_argument("--check-vertices", action="store_true", help="Require exact unique STEP vertex counts")
+    parser.add_argument("--check-surface-distance", action="store_true",
+                        help="Require sampled symmetric Hausdorff distance within 0.1% of the reference diagonal")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -316,7 +329,8 @@ if __name__ == "__main__":
             report = compare(args.native, args.reference,
                              allow_reference_wireframe=args.allow_reference_wireframe,
                              preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
-                             check_surface_area=args.check_surface_area, check_vertices=args.check_vertices)
+                             check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
+                             check_surface_distance=args.check_surface_distance)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
