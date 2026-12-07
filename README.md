@@ -29,3 +29,7 @@ python scripts/verify_pair.py part.SLDPRT reference.step
 This command compares one solid in model coordinates. Its JSON report gives six signed bounding-box deltas in mm, signed volume delta in mm³, unique topology counts, and the volumes of material missing from or added to the export. Length tolerance is 1e-6 mm, volume tolerance is 1e-6 mm³, and counts must match exactly. Exit codes are 0 for a match, 1 for a geometric mismatch, and 2 for an input or processing error.
 
 For byte offsets, field meanings, and examples from the fixtures, see the [SolidWorks 2022 geometry stream record](docs/sw2022-partition-record.md).
+
+To review an entire local corpus, run `python scripts/verify_corpus.py tests/fixtures`. Each immediate subdirectory is one case and must contain `model.SLDPRT` and `model.step`. The report retains every pair's deltas and distinguishes mismatches (exit 1) from processing errors (exit 2). It continues after either and exits 0 when every pair passes.
+
+For the broader survey, point the command at `test files new/SW2022` in a local checkout of the [controlled corpus at revision 2ffa194](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2022). On Darwin arm64 with the pinned verification dependency, 22 of 24 pairs passed. The sphere had six exported edges and seven reference edges. The crossed cylinders had an exported-minus-reference volume delta of about −0.000175 mm³. Both remain outside the documented acceptance criteria.
