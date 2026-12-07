@@ -71,6 +71,31 @@ class PairVerificationTest(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "finite, positive solid surface area"):
                         surface_area(None)
 
+    def test_unique_step_vertex_count_is_opt_in(self):
+        cube = FIXTURES / "sw2022-cube/model.SLDPRT"
+        code, default = verify(cube, cube.with_suffix(".step"))
+        self.assertEqual(code, 0, default)
+        code, report = verify(cube, cube.with_suffix(".step"), "--check-vertices")
+        self.assertEqual(code, 0, report)
+        for side in ("export", "reference"):
+            self.assertEqual(report[side]["counts"].pop("vertices"), 8)
+        self.assertEqual(report, default)
+
+    def test_vertex_only_topology_difference_is_rejected(self):
+        from unittest.mock import patch
+        from scripts.verify_pair import compare, load_step, properties
+
+        cube = FIXTURES / "sw2022-cube/model.SLDPRT"
+        shape = load_step(cube.with_suffix(".step"))
+        export = properties(shape, check_vertices=True)
+        reference = properties(shape, check_vertices=True)
+        export["counts"]["vertices"] += 1
+        with patch("scripts.verify_pair.properties", side_effect=(export, reference)):
+            report = compare(cube, cube.with_suffix(".step"), check_vertices=True)
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["export"]["counts"]["vertices"], 9)
+        self.assertEqual(report["reference"]["counts"]["vertices"], 8)
+
     def test_moved_bore(self):
         code, report = verify(BORE, ROOT / "tests/controls/moved-hole.step")
         self.assertEqual(code, 1, report)
@@ -147,15 +172,15 @@ class PairVerificationTest(unittest.TestCase):
 
     def test_unsplit_reference_fails_only_topology(self):
         code, report = verify(FIXTURES / "sw2022-split-face/model.SLDPRT",
-                              ROOT / "tests/controls/unsplit-cube.step")
+                              ROOT / "tests/controls/unsplit-cube.step", "--check-vertices")
         self.assertEqual(code, 1, report)
         self.assertFalse(report["passed"])
         for key in ("extra_mm3", "missing_mm3", "volume_delta_mm3"):
             self.assertAlmostEqual(report[key], 0, delta=1e-6)
         for delta in report["bounds_delta_mm"]:
             self.assertAlmostEqual(delta, 0, delta=1e-6)
-        self.assertEqual(report["export"]["counts"], {"solids": 1, "faces": 7, "edges": 15})
-        self.assertEqual(report["reference"]["counts"], {"solids": 1, "faces": 6, "edges": 12})
+        self.assertEqual(report["export"]["counts"], {"solids": 1, "faces": 7, "edges": 15, "vertices": 10})
+        self.assertEqual(report["reference"]["counts"], {"solids": 1, "faces": 6, "edges": 12, "vertices": 8})
 
         self.assertEqual(report["export"]["face_types"], {"Plane": 7})
         self.assertEqual(report["reference"]["face_types"], {"Plane": 6})
