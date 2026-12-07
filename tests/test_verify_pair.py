@@ -34,6 +34,24 @@ class PairVerificationTest(unittest.TestCase):
         for direction in ("extra_mm3", "missing_mm3"):
             self.assertAlmostEqual(report[direction], 97.265362708, delta=1e-6)
 
+    def test_failed_direction_preserves_measurements(self):
+        from unittest.mock import patch
+        from scripts.verify_pair import compare
+
+        for failed, good in (("extra_mm3", "missing_mm3"), ("missing_mm3", "extra_mm3")):
+            with self.subTest(failed=failed):
+                error = ValueError("invalid cut")
+                outcomes = [error, 1.25] if failed == "extra_mm3" else [1.25, error]
+                with patch("scripts.verify_pair.difference_volume", side_effect=outcomes):
+                    report = compare(BORE, BORE.with_suffix(".step"))
+                self.assertFalse(report["passed"])
+                self.assertIn(failed, report["error"])
+                self.assertIsNone(report[failed])
+                self.assertEqual(report[good], 1.25)
+                self.assertEqual(report["export"]["counts"], report["reference"]["counts"])
+                self.assertAlmostEqual(report["volume_delta_mm3"], 0, delta=1e-6)
+                self.assertEqual(len(report["bounds_delta_mm"]), 6)
+
     def test_truncated_native(self):
         with tempfile.TemporaryDirectory() as directory:
             part = Path(directory) / "truncated.SLDPRT"
