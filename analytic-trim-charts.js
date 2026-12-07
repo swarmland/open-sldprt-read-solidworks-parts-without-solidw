@@ -1,6 +1,6 @@
 const { resolve } = require("sldprt/src/brep/procedural");
 const { split } = require("sldprt/src/brep/split");
-const { cross, curvePoint, dot, sub, surfaceInverse } = require("sldprt/src/geom/eval");
+const { add, cross, curvePoint, dist, dot, mul, sub, surfaceInverse, unit } = require("sldprt/src/geom/eval");
 const { InvalidNativeRecord } = require("./native-record-reader");
 const { FACE, readAnalyticFace } = require("./native-trim-records");
 
@@ -114,10 +114,50 @@ function sameFace(raw, adapted) {
   if (a.type !== b.type || a.node !== b.node || a.sense !== b.sense || a.r !== b.r || a.R !== b.R || a.angle !== b.angle) {
     return false;
   }
-  if (!["a", "x", a.type === "torus" ? "c" : "p"].every((key) => a[key].every((v, i) => v === b[key]?.[i]))) return false;
+  if (!["a", "x", a.c ? "c" : "p"].every((key) => a[key].every((v, i) => v === b[key]?.[i]))) return false;
   const uses = adapted.loops[0].coedges;
   return uses.length === raw.uses.length && raw.uses.every((use, i) =>
     use.edge === uses[i].edge && use.sense === uses[i].sense);
+}
+
+function transverseSphereAxis(output, face, native) {
+  if (face.id !== native.id || face.loops.length !== 1 || face.loops[0].coedges.length !== 3) return null;
+  const { surface } = native;
+  const sides = [];
+  const starts = [];
+  for (const [i, use] of face.loops[0].coedges.entries()) {
+    const edge = output.edges.get(use.edge);
+    const raw = native.uses[i];
+    const trim = native.edges.get(raw.edge);
+    if (edge?.source !== raw.edge || use.sense !== raw.sense || !edge.v || edge.curve?.type !== "circle" ||
+        trim.curve.type !== "circle" || edge.v[0] !== trim.v[0] || edge.v[1] !== trim.v[1] ||
+        edge.pcurves?.length || !(dist(edge.curve.c, surface.c) / surface.r <= 1e-10) ||
+        !(Math.abs(edge.curve.r - surface.r) / surface.r <= 1e-10) ||
+        !(Math.abs(edge.t1 - edge.t0) < Math.PI - ANGLE_EPSILON)) return null;
+    const phase = edge.t0 - trim.t0;
+    if (!(Math.abs(Math.atan2(Math.sin(phase), Math.cos(phase))) <= ANGLE_EPSILON) ||
+        !(Math.abs((edge.t1 - edge.t0) - (trim.t1 - trim.t0)) <= ANGLE_EPSILON)) return null;
+    const [start, end] = use.sense ? edge.v : [...edge.v].reverse();
+    const point = (id) => output.vertices.get(id)?.p;
+    if (!point(start) || !point(end) ||
+        !(dist(point(edge.v[0]), curvePoint(edge.curve, edge.t0)) <= POSITION_EPSILON_METRES) ||
+        !(dist(point(edge.v[1]), curvePoint(edge.curve, edge.t1)) <= POSITION_EPSILON_METRES)) return null;
+    const a = unit(sub(point(start), surface.c));
+    const b = unit(sub(point(end), surface.c));
+    const inward = mul(unit(cross(a, b)), native.sameSense ? 1 : -1);
+    const alignment = dot(inward, edge.curve.n);
+    if (!(Math.abs(alignment) >= 1 - ANGLE_EPSILON)) return null;
+    const normal = mul(edge.curve.n, Math.sign(alignment));
+    const offset = dot(sub(edge.curve.c, surface.c), normal) / surface.r;
+    sides.push({ normal, offset });
+    starts.push(a);
+  }
+  const center = unit(starts.reduce((sum, vertex) => add(sum, vertex), [0, 0, 0]));
+  if (!sides.every(({ normal, offset }) => dot(normal, center) - offset > 1e-7) ||
+      !starts.some((vertex) => Math.abs(dot(vertex, surface.a)) > 1 - 1e-12)) return null;
+  const axis = unit(cross(surface.a, surface.x));
+  const outside = (pole) => sides.some(({ normal, offset }) => dot(normal, pole) - offset < -1e-7);
+  return outside(axis) && outside(mul(axis, -1)) ? axis : null;
 }
 
 function withAnalyticTrimCharts(native, reader) {
@@ -127,11 +167,17 @@ function withAnalyticTrimCharts(native, reader) {
   if (!Number.isFinite(maxError) || maxError > 1e-6 || !Number.isFinite(maxEdgeGap)) return null;
   const facesById = new Map(resolved.faces.map((face) => [face.id, face]));
   const kept = new Map();
+  const triangles = new Map();
   try {
     for (const node of reader.nodes) {
       if (node.type !== FACE) continue;
       const raw = readAnalyticFace(reader.read, node.index, native.edges, resolved.edges);
-      if (!raw || !sameFace(raw, facesById.get(raw.id)) || !avoidsSeam(raw)) continue;
+      if (!raw || !sameFace(raw, facesById.get(raw.id))) continue;
+      if (raw.surface.type === "sphere") {
+        if (raw.uses.length === 3) triangles.set(raw.id, raw);
+        continue;
+      }
+      if (!avoidsSeam(raw)) continue;
       // STEP assembly keeps the resolved edge parameters. Certify those
       // intervals too, since equal endpoints can delimit different arcs.
       const outputEdges = new Map(raw.uses.map(({ edge }) => [edge, resolved.edges.get(edge)]));
@@ -141,15 +187,23 @@ function withAnalyticTrimCharts(native, reader) {
     if (error instanceof InvalidNativeRecord) return null;
     throw error;
   }
-  if (!kept.size) return null;
+  if (!kept.size && !triangles.size) return null;
   const faces = resolved.faces.map((face) => kept.has(face.id)
     ? { ...face, surface: { type: "bounded-analytic-chart" } } : face);
   const output = split({ ...resolved, faces });
+  let reframed = 0;
   for (const face of output.faces) {
     if (kept.has(face.id)) face.surface = kept.get(face.id);
+    const triangle = triangles.get(face.source);
+    const axis = triangle && transverseSphereAxis(output, face, triangle);
+    if (axis) {
+      face.surface = { ...triangle.surface, a: axis };
+      reframed++;
+    }
   }
+  if (!kept.size && !reframed) return null;
   const uncertainty = Math.max(1e-5, maxError * 1000, maxEdgeGap * 1000);
-  return { model: output, count: kept.size, uncertainty };
+  return { model: output, count: kept.size, reframed, uncertainty };
 }
 
 module.exports = { withAnalyticTrimCharts };

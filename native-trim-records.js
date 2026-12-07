@@ -13,6 +13,7 @@ const CIRCLE = 31;
 const INTERSECTION = 38;
 const CYLINDER = 51;
 const CONE = 52;
+const SPHERE = 53;
 const TORUS = 54;
 const GEOMETRY = "node_id:d attributes_groups:p owner:p next:p previous:p geometric_owner:p sense:c";
 const LAYOUTS = recordLayouts({
@@ -27,6 +28,7 @@ const LAYOUTS = recordLayouts({
   [INTERSECTION]: GEOMETRY + " surface:p:2 chart:p start:p end:p intersection_data:p",
   [CYLINDER]: GEOMETRY + " pvec:v axis:v radius:f x_axis:v",
   [CONE]: GEOMETRY + " pvec:v axis:v radius:f sin_half_angle:f cos_half_angle:f x_axis:v",
+  [SPHERE]: GEOMETRY + " centre:v radius:f axis:v x_axis:v",
   [TORUS]: GEOMETRY + " centre:v axis:v major_radius:f minor_radius:f x_axis:v",
 });
 const TURN = 2 * Math.PI;
@@ -40,7 +42,7 @@ function supportedFrame(axis, radial) {
 }
 
 function analyticSupport(read, index) {
-  for (const [code, type] of [[CYLINDER, "cylinder"], [CONE, "cone"], [TORUS, "torus"]]) {
+  for (const [code, type] of [[CYLINDER, "cylinder"], [CONE, "cone"], [SPHERE, "sphere"], [TORUS, "torus"]]) {
     const raw = read(index, code);
     if (!raw) continue;
     if (!hasSense(raw.sense) || !supportedFrame(raw.axis, raw.x_axis)) return null;
@@ -50,6 +52,7 @@ function analyticSupport(read, index) {
       return { ...base, c: raw.centre, R: raw.major_radius, r: raw.minor_radius };
     }
     if (raw.radius <= 0) return null;
+    if (type === "sphere") return { ...base, c: raw.centre, r: raw.radius };
     const surface = { ...base, p: raw.pvec, r: raw.radius };
     if (type === "cone") {
       if (raw.sin_half_angle <= 0 || raw.cos_half_angle <= 0 ||
