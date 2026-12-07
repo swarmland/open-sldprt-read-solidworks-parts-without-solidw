@@ -22,7 +22,7 @@ def bounds(shape):
     return box.Get()
 
 
-def compare_multiple_steps(exported, reference):
+def compare_multiple_steps(exported, reference, **checks):
     actual = read_solids(exported)
     expected = read_solids(reference)
     actual_bounds = [bounds(shape) for shape in actual]
@@ -66,6 +66,17 @@ def compare_multiple_steps(exported, reference):
         "unmatched_reference": [i + 1 for i in range(len(expected)) if i not in owners],
         "comparisons": comparisons,
     }
+    if checks:
+        # Keep the physical pairing independent of the additional checks.
+        extended = [
+            {**pair, "comparison": compare_solids(
+                actual[pair["export"] - 1], expected[pair["reference"] - 1], **checks,
+            )}
+            for pair in report["matched"]
+        ]
+        report["extended_comparisons"] = extended
+        report["passed"] = report["passed"] and all(row["comparison"]["passed"] for row in extended)
+        comparisons = comparisons + extended
     if not report["passed"] and any("error" in row["comparison"] for row in comparisons):
         report["error"] = "One or more solid pairs could not be evaluated"
     return report

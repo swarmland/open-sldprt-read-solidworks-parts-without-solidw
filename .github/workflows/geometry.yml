@@ -191,3 +191,15 @@ jobs:
           name: real-world-cohort
           path: real-world-cohort.json
           if-no-files-found: error
+      - name: Measure topology and distance on the frozen real-world cohort
+        run: |
+          python scripts/verify_real_world.py real-world-corpus \
+            --manifest tests/real-world/cohort.json --fetch-osf --check-extended \
+            --output real-world-extended.json
+      - name: Retain real-world topology and distance evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-world-extended
+          path: real-world-extended.json
+          if-no-files-found: error

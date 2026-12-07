@@ -53,3 +53,9 @@ Run the cohort with `--require-target` to reproduce the CI gate. Each project re
 | Right_Lower_Enclosure | 1 | 29 | 66 |
 | Upper_Steel_Platen | 24 | 30 | 72 |
 | Outer_Framing_Wall | 2 | 30 | 84 |
+
+## Exact topology and sampled distance baseline
+
+The separate `real-world-extended` CI artifact measures exact STEP boundary incidence and sampled symmetric boundary distance on the same twelve published pairs. It records both exporters and retains errors and mismatches. The distance limit is 0.05% of the reference bounding-box diagonal. Both directed distances are measured against exact STEP faces from sampled boundary points. For the mold frame, each matched body uses its own reference bounds, and missing bodies retain their explicit unmatched entries.
+
+Run the cohort with `--check-extended` and a separate output path to reproduce this report. The original milestone continues to run with `--require-target`.

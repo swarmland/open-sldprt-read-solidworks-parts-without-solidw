@@ -53,3 +53,16 @@ class RealWorldRunnerTest(unittest.TestCase):
         match = measure("project", CUBE, CUBE.with_suffix(".step"), native_periodic=True)
         self.assertEqual(match["status"], "match")
         self.assertEqual(match["native_periodic_faces"], 0)
+
+
+    def test_extended_result_contains_exact_graph_and_directed_distances(self):
+        ordinary = measure("project", CUBE, CUBE.with_suffix(".step"))
+        measured = measure("project", CUBE, CUBE.with_suffix(".step"), extended=True)
+        self.assertEqual(measured["status"], "match")
+        comparison = measured["comparison"]
+        self.assertTrue(comparison["brep_topology"]["isomorphic"])
+        distance = comparison["surface_distance"]
+        self.assertEqual(distance["limit_percent_of_reference_diagonal"], 0.05)
+        self.assertEqual(distance["export_to_reference_mm"], 0)
+        self.assertEqual(distance["reference_to_export_mm"], 0)
+        self.assertNotIn("surface_distance", ordinary["comparison"])
