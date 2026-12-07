@@ -86,7 +86,7 @@ The [24-pair manifest](../tests/real-world/cohort-24.json) keeps the original tw
 - Michael Liao’s SolidWorks 2023 print-validation design is a single authored native part with five solids. The corresponding five-solid STEP is the neutral export published alongside the design under GPL 3.0. [Pinned robotic arm source](https://github.com/michaelliao/robotic-arm/tree/d6319f920ee8f5be3fa0c125329d30c9a4fd2c7c)
 - Six additional multi-feature sheet-press parts use SolidWorks 2021 and 2022. Both formats come from the authors' Table 2 under GPL 3.0. The six pairs pin the archive versions and hashes for their original publication. [Scientific sheet press design files](https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/#tbl2)
 
-The `real-world-24-baseline` artifact reports every case and its independent exporter outcomes. The new denominator has a target of 24 exact topology and distance matches. The baseline publishes the measured count while decoder work continues. Run the extended command with `--manifest tests/real-world/cohort-24.json --fetch-public`. All source CAD assets retain their original licenses in their external archives.
+The `real-world-24-baseline` artifact reports every case and its independent exporter outcomes. The expanded gate requires every one of the 24 published pairs to pass exact topology, closed shell and the 0.05% sampled distance limit. Any missing or failing case fails the gate while the artifact retains all measured results. Run the extended command with `--manifest tests/real-world/cohort-24.json --fetch-public --require-extended-target 24`. All source CAD assets retain their original licenses in their external archives.
 
 ### Bounded 2023 cylinder and torus patches
 

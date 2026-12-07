@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.verify_pair import ROOT
-from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_topology_and_distance, pinned_public_url, verified_asset, verify
+from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_extended_target, passes_topology_and_distance, pinned_public_url, verified_asset, verify
 
 
 CUBE = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
@@ -86,3 +86,25 @@ class RealWorldRunnerTest(unittest.TestCase):
         self.assertFalse(pinned_public_url(prefix + "main/body.SLDPRT"))
         self.assertFalse(pinned_public_url(pinned + "/%2e%2e/body.SLDPRT"))
         self.assertFalse(pinned_public_url("https://example.com/download/body.SLDPRT"))
+
+
+    def test_extended_target_requires_every_row_and_original_distance(self):
+        row = {"engines": {"project": {"topology_distance_passed": True}}}
+        report = {
+            "extended_target": {"matches": 24, "surface_distance_limit_percent": 0.05},
+            "extended_checks": {"surface_distance_limit_percent": 0.05},
+            "total": 24,
+            "unavailable_sources": 0,
+            "cases": [row] * 24,
+        }
+        self.assertTrue(passes_extended_target(report))
+        smaller = {**report, "total": 23, "cases": [row] * 23,
+                   "extended_target": {**report["extended_target"], "matches": 23}}
+        self.assertFalse(passes_extended_target(smaller, expected=24))
+        self.assertFalse(passes_extended_target({**report, "unavailable_sources": 1}))
+        self.assertFalse(passes_extended_target({**report, "cases": [row] * 23}))
+        failing_row = {"engines": {"project": {"topology_distance_passed": False}}}
+        self.assertFalse(passes_extended_target({**report, "cases": [row] * 23 + [failing_row]}))
+        self.assertFalse(passes_extended_target({
+            **report, "extended_checks": {"surface_distance_limit_percent": 0.1},
+        }))
