@@ -209,6 +209,7 @@ jobs:
           python scripts/verify_real_world.py real-world-corpus \
             --manifest tests/real-world/cohort-24.json --fetch-public --check-extended \
             --require-extended-case SpoolBig --require-typed-case plate_corner_holder \
+            --require-extended-case Robotic_Arm_Print_Validation \
             --output real-world-24-baseline.json
       - name: Retain all 24 public CAD results
         if: ${{ !cancelled() }}

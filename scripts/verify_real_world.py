@@ -82,6 +82,9 @@ def native_decode_evidence(exported):
     sweeps = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native ruled sweeps'\),", header)
     if sweeps:
         evidence["native_ruled_sweeps"] = int(sweeps[1])
+    patches = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT retained ([1-9][0-9]*) native bounded patches'\),", header)
+    if patches:
+        evidence["native_bounded_patches"] = int(patches[1])
     return evidence
 
 
