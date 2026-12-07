@@ -27,3 +27,12 @@ class CutInteriorTest(TestCase):
         with patch("scripts.verify_pair.BRepAlgoAPI_Cut", return_value=operation):
             with self.assertRaisesRegex(ValueError, r"retained subtracted material.*clearances 5 and 3 mm.*1000 mm3"):
                 difference_volume(source, other)
+
+    def test_centroid_on_tool_boundary_is_inconclusive(self):
+        source = BRepPrimAPI_MakeBox(10, 10, 10).Solid()
+        tool = BRepPrimAPI_MakeBox(gp_Pnt(5, 0, 0), 5, 10, 10).Solid()
+        operation = Mock()
+        operation.IsDone.return_value = True
+        operation.Shape.return_value = source
+        with patch("scripts.verify_pair.BRepAlgoAPI_Cut", return_value=operation):
+            self.assertAlmostEqual(difference_volume(source, tool), 1000, delta=1e-6)
