@@ -46,6 +46,8 @@ Pass `--check-surface-area` to also compare the imported solid surface areas in 
 
 Pass `--check-vertices` in either comparison command to require the same number of unique topological vertices after STEP import. The resulting counts can include vertices introduced during STEP export, for example at surface seams.
 
+Pass `--check-surface-distance` in either comparison command to measure sampled symmetric Hausdorff distance. The report gives the maximum nearest-boundary distance in each direction and the larger of the two as a percentage of the reference bounding-box diagonal. The limit is 0.1%. The verifier samples mesh nodes and triangle interiors on each imported face with a requested linear deflection of 0.025% of the reference diagonal and an angular deflection of 0.2 radians. It measures against the exact trimmed faces, including cavity walls. The finite set of samples estimates the distance and can miss maxima between samples.
+
 Pass `--probe-mm X Y Z` once per model-space coordinate to classify that point in both solids. The report preserves probe order and records `in`, `out`, `on` or `unknown`. For a point inside both solids it also reports the distance in millimetres to the closest shell on each side, including cavity walls. These measurements supplement the full comparison.
 
 Some STEP references include detached construction geometry alongside a single solid. For a comparison scoped to that solid, run `python scripts/verify_pair.py --allow-reference-wireframe part.SLDPRT reference.step`. The report identifies the scope and counts omitted reference edges, wires and vertices. It still checks the entire native export. Multiple reference solids, face or shell siblings, and multiple transfer roots produce an input error. The default command and batch corpus verifier require a single solid without sibling geometry.
@@ -62,7 +64,7 @@ The [2011 through-hole fixture](tests/fixtures/sw2011-through-hole/README.md) ex
 
 The verifier converts STEP length units to millimetres before comparison. An inch-encoded reference for the 20 mm cube passes at the same tolerances. A one-inch cube has a side length of 25.4 mm and fails the comparison against that part.
 
-The **Verify geometry** workflow also checks both complete pinned corpora on Ubuntu. Each release job verifies the exact fixture list and summarizes coverage, worst bounding-box, volume and relative surface-area deltas, and exact face, edge and vertex count agreement. Both jobs enable the 0.5% area check. The run's `paired-step-SW2011` and `paired-step-SW2022` artifacts contain the individual bounds, volume, topology and Boolean difference measurements. Inspect the report for a failed comparison to identify the fixture and its measured deltas.
+The **Verify geometry** workflow also checks both complete pinned corpora on Ubuntu. Each release job verifies the exact fixture list and summarizes coverage, worst bounding-box, volume and relative surface-area deltas, and exact face, edge and vertex count agreement. Both jobs enable the 0.5% area check and the 0.1% sampled surface-distance check. The run's `paired-step-SW2011` and `paired-step-SW2022` artifacts contain the individual bounds, volume, topology and Boolean difference measurements. Inspect the report for a failed comparison to identify the fixture and its measured deltas.
 
 ### Cylindrical face boundaries
 

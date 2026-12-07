@@ -13,6 +13,7 @@ class CorpusSummaryTest(unittest.TestCase):
                     "bounds_delta_mm": [0, 0, 0, 0, 0, -2e-9],
                     "volume_delta_mm3": 3e-9,
                     "surface_area_delta_percent": 0,
+                    "surface_distance": {"max_percent_of_reference_diagonal": 0},
                     "export": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
                     "reference": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
                 },
@@ -23,6 +24,7 @@ class CorpusSummaryTest(unittest.TestCase):
     def test_summary_uses_absolute_deltas_and_all_face_counts(self):
         self.report["cases"][1]["result"]["volume_delta_mm3"] = -4e-9
         self.report["cases"][1]["result"]["surface_area_delta_percent"] = -0.125
+        self.report["cases"][1]["result"]["surface_distance"]["max_percent_of_reference_diagonal"] = 0.004
         summary = summarize(self.report, "SW2022")
         self.assertIn("Reviewed fixtures passing strict comparison: 24/24", summary)
         self.assertIn("delta: 2e-09 mm", summary)
@@ -31,6 +33,7 @@ class CorpusSummaryTest(unittest.TestCase):
         self.assertIn("Matching edge counts: 24/24", summary)
         self.assertIn("Matching vertex counts: 24/24", summary)
         self.assertIn("Largest absolute relative surface area delta: 0.125%", summary)
+        self.assertIn("Largest sampled symmetric Hausdorff distance: 0.004%", summary)
 
     def test_missing_area_measurement_fails(self):
         self.report["cases"][0]["result"].pop("surface_area_delta_percent")
