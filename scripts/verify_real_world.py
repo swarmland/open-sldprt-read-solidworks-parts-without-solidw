@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 import subprocess
@@ -11,12 +12,15 @@ import tempfile
 from urllib.parse import unquote, urlparse
 from urllib.request import urlopen
 
+from OCP.BRepGProp import BRepGProp
+from OCP.GProp import GProp_GProps
+
 if __package__:
     from .verify_multiple_solids import compare_multiple_steps
-    from .verify_pair import ROOT, compare_steps
+    from .verify_pair import ROOT, compare_steps, load_step
 else:
     from verify_multiple_solids import compare_multiple_steps
-    from verify_pair import ROOT, compare_steps
+    from verify_pair import ROOT, compare_steps, load_step
 
 
 # The upstream invocation bypasses the project wrapper, its writer adaptations and fallbacks.
@@ -93,7 +97,33 @@ def native_decode_evidence(exported):
     return evidence
 
 
-def measure(engine, native, reference, *, multi_solid=False, native_periodic=False, extended=False, typed=False):
+def adaptive_volume(exported, reference):
+    export_shape = load_step(exported)
+    reference_shape = load_step(reference)
+    samples = []
+    for epsilon in (1e-5, 1e-7, 1e-9):
+        export_properties = GProp_GProps()
+        reference_properties = GProp_GProps()
+        export_error = BRepGProp.VolumeProperties_s(export_shape, export_properties, epsilon, True)
+        reference_error = BRepGProp.VolumeProperties_s(reference_shape, reference_properties, epsilon, True)
+        export_volume = export_properties.Mass()
+        reference_volume = reference_properties.Mass()
+        delta = export_volume - reference_volume
+        if not all(map(math.isfinite, (export_volume, reference_volume, delta, export_error, reference_error))):
+            raise ValueError("Non-finite adaptive volume measurement")
+        samples.append({
+            "relative_epsilon": epsilon,
+            "export_mm3": export_volume,
+            "reference_mm3": reference_volume,
+            "delta_mm3": delta,
+            "export_relative_error_estimate": export_error,
+            "reference_relative_error_estimate": reference_error,
+        })
+    return {"samples": samples}
+
+
+def measure(engine, native, reference, *, multi_solid=False, native_periodic=False, extended=False, typed=False,
+            report_adaptive_volume=False):
     command = ENGINES[engine]
     if native_periodic:
         command = [*command[:-1], "--native-periodic-rings", command[-1]]
@@ -115,6 +145,13 @@ def measure(engine, native, reference, *, multi_solid=False, native_periodic=Fal
             return {**evidence, "status": "comparison-error", "error": str(error).replace(str(exported), "exported STEP")}
         if "error" in result:
             return {**evidence, "status": "comparison-error", "comparison": result}
+        if (report_adaptive_volume and engine == "project" and extended and not multi_solid
+                and passes_topology_and_distance(result)
+                and abs(result["volume_delta_mm3"]) > result["tolerances"]["volume_mm3"]):
+            try:
+                evidence["adaptive_volume"] = adaptive_volume(exported, reference)
+            except (OSError, ValueError, RuntimeError) as error:
+                evidence["adaptive_volume"] = {"error": str(error).replace(str(exported), "exported STEP")}
         return {**evidence, "status": "match" if result["passed"] else "mismatch", "comparison": result}
 
 
@@ -165,7 +202,7 @@ def passes_extended_target(report, expected=None):
             and all(row["engines"]["project"]["topology_distance_passed"] for row in rows))
 
 
-def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
+def verify(source, manifest, *, fetch=False, extended=False, typed_cases=(), report_adaptive_volume=False):
     cases = []
     seen = set()
     unavailable = 0
@@ -188,7 +225,7 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
             results = {
                 engine: measure(engine, native, reference, multi_solid=multi_solid,
                                 native_periodic=frozen and engine == "project", extended=extended,
-                                typed=identifier in typed_cases)
+                                typed=identifier in typed_cases, report_adaptive_volume=report_adaptive_volume)
                 for engine in ENGINES
             }
         if extended:
@@ -262,15 +299,18 @@ if __name__ == "__main__":
                         help="Also require exact geometry classes for this extended case")
     parser.add_argument("--require-extended-target", type=int, metavar="PAIRS",
                         help="Require this many frozen pairs to meet the manifest's exact topology and distance target")
+    parser.add_argument("--report-adaptive-volume", action="store_true",
+                        help="Report adaptive volume measurements for single-solid project exports with legacy volume failures")
     args = parser.parse_args()
     required_cases = set(args.require_extended_case) | set(args.require_typed_case)
     if args.require_extended_target is not None and args.require_extended_target < 1:
         parser.error("--require-extended-target requires a positive pair count")
-    if (required_cases or args.require_extended_target is not None) and not args.check_extended:
-        parser.error("Extended case and target gates require --check-extended")
+    if (required_cases or args.require_extended_target is not None or args.report_adaptive_volume) and not args.check_extended:
+        parser.error("Extended gates and adaptive volume reporting require --check-extended")
     try:
         report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_public,
-                        extended=args.check_extended, typed_cases=args.require_typed_case)
+                        extended=args.check_extended, typed_cases=args.require_typed_case,
+                        report_adaptive_volume=args.report_adaptive_volume)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     except (OSError, KeyError, ValueError) as error:
         parser.exit(2, f"{error}\n")
