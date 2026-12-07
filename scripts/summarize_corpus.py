@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import json
+import math
 from pathlib import Path
 
 
@@ -55,6 +56,10 @@ def summarize(report, release):
     bounds = max(abs(delta) for result in results for delta in result["bounds_delta_mm"])
     volume = max(abs(result["volume_delta_mm3"]) for result in results)
     faces = sum(result["export"]["counts"]["faces"] == result["reference"]["counts"]["faces"] for result in results)
+    edges = sum(result["export"]["counts"]["edges"] == result["reference"]["counts"]["edges"] for result in results)
+    area_deltas = [abs(result["surface_area_delta_percent"]) for result in results]
+    if not all(math.isfinite(delta) for delta in area_deltas):
+        raise ValueError(f"{release} report contains a non-finite surface area delta")
     total = len(expected)
     return "\n".join((
         f"### {release} STEP comparison",
@@ -63,6 +68,8 @@ def summarize(report, release):
         f"- Largest absolute bounding-box delta: {bounds:.6g} mm",
         f"- Largest absolute volume delta: {volume:.6g} mm³",
         f"- Matching face counts: {faces}/{total}",
+        f"- Matching edge counts: {edges}/{total}",
+        f"- Largest absolute relative surface area delta: {max(area_deltas):.6g}%",
     ))
 
 
@@ -73,5 +80,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         print(summarize(json.loads(args.report.read_text()), args.release))
-    except ValueError as error:
+    except (KeyError, ValueError) as error:
         parser.exit(1, f"{error}\n")

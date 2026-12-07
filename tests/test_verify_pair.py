@@ -26,6 +26,51 @@ class PairVerificationTest(unittest.TestCase):
                 for side in ("export", "reference"):
                     self.assertNotIn("face_types", report[side])
 
+    def test_cube_surface_area_is_opt_in(self):
+        cube = FIXTURES / "sw2022-cube/model.SLDPRT"
+        code, default = verify(cube, cube.with_suffix(".step"))
+        self.assertEqual(code, 0, default)
+        code, report = verify(cube, cube.with_suffix(".step"), "--check-surface-area")
+        self.assertEqual(code, 0, report)
+        for side in ("export", "reference"):
+            self.assertAlmostEqual(report[side].pop("surface_area_mm2"), 2400, delta=1e-8)
+        self.assertAlmostEqual(report.pop("surface_area_delta_mm2"), 0, delta=1e-8)
+        self.assertAlmostEqual(report.pop("surface_area_delta_percent"), 0, delta=1e-8)
+        self.assertEqual(report["tolerances"].pop("surface_area_percent"), 0.5)
+        self.assertEqual(report, default)
+
+    def test_area_only_tolerance_is_inclusive_and_symmetric(self):
+        from unittest.mock import patch
+        from scripts.verify_pair import compare
+
+        cube = FIXTURES / "sw2022-cube/model.SLDPRT"
+        cases = (
+            (100.5, 100, True), (100.5001, 100, False),
+            (99.5, 100, True), (99.4999, 100, False),
+            (10.05, 10, True), (10.05001, 10, False),
+            (0.1005, 0.1, True), (0.10050001, 0.1, False),
+        )
+        for area, reference_area, matches in cases:
+            with self.subTest(area=area, reference_area=reference_area):
+                with patch("scripts.verify_pair.surface_area", side_effect=(area, reference_area)):
+                    report = compare(cube, cube.with_suffix(".step"), check_surface_area=True)
+                self.assertEqual(report["passed"], matches)
+                self.assertNotIn("error", report)
+                self.assertAlmostEqual(report["surface_area_delta_percent"],
+                                       100 * (area - reference_area) / reference_area, delta=1e-12)
+                self.assertEqual(report["export"]["counts"], report["reference"]["counts"])
+
+    def test_invalid_surface_area_is_rejected(self):
+        from unittest.mock import patch
+        from scripts.verify_pair import surface_area
+
+        with patch("scripts.verify_pair.BRepGProp"), patch("scripts.verify_pair.GProp_GProps") as props:
+            for area in (0, -1, float("inf"), float("nan")):
+                with self.subTest(area=area):
+                    props.return_value.Mass.return_value = area
+                    with self.assertRaisesRegex(ValueError, "finite, positive solid surface area"):
+                        surface_area(None)
+
     def test_moved_bore(self):
         code, report = verify(BORE, ROOT / "tests/controls/moved-hole.step")
         self.assertEqual(code, 1, report)
