@@ -1,6 +1,5 @@
-const { parasolid } = require("sldprt");
 const { dot, norm, unit } = require("sldprt/src/geom/eval");
-const { decodePrimarySection } = require("./native-primary-section");
+const { InvalidNativeRecord, nativeReader, recordLayouts } = require("./native-record-reader");
 
 const FACE = 14;
 const LOOP = 15;
@@ -10,7 +9,7 @@ const CIRCLE = 31;
 const CYLINDER = 51;
 const CONE = 52;
 const SCHEMA = "SCH_3301255_33103_13006";
-const LAYOUTS = new Map(Object.entries({
+const LAYOUTS = recordLayouts({
   [FACE]: "node_id:d attributes_groups:p tolerance:f next:p previous:p loop:p shell:p surface:p sense:c next_on_surface:p previous_on_surface:p next_front:p previous_front:p front_shell:p",
   [LOOP]: "node_id:d attributes_groups:p fin:p face:p next:p",
   [EDGE]: "node_id:d attributes_groups:p tolerance:f fin:p previous:p next:p curve:p next_on_curve:p previous_on_curve:p owner:p",
@@ -18,79 +17,7 @@ const LAYOUTS = new Map(Object.entries({
   [CIRCLE]: "node_id:d attributes_groups:p owner:p next:p previous:p geometric_owner:p sense:c centre:v normal:v x_axis:v radius:f",
   [CYLINDER]: "node_id:d attributes_groups:p owner:p next:p previous:p geometric_owner:p sense:c pvec:v axis:v radius:f x_axis:v",
   [CONE]: "node_id:d attributes_groups:p owner:p next:p previous:p geometric_owner:p sense:c pvec:v axis:v radius:f sin_half_angle:f cos_half_angle:f x_axis:v",
-}).map(([type, fields]) => [Number(type), fields.split(" ").map((field) => field.split(":"))]));
-
-class InvalidPeriodicRecord extends Error {}
-
-function nativeReader(part, { parsed, kind, source, configuration }) {
-  const { header, nodes, edits, binary, terminated, error, total } = parsed;
-  if (kind !== "partition" || source !== configuration?.name || !/(?:^|\/)Config-\d+-Partition$/.test(source) ||
-      header?.schema !== SCHEMA || header.littleEndian || !binary || !terminated || error) return null;
-  // The dependency selects the named stream and supplies record spans.
-  // Read the selected frame and supported record payloads without using node.values.
-  const { partition } = parasolid;
-  const stream = partition.streams(part)[source];
-  const raw = decodePrimarySection(stream, total);
-  if (!raw) return null;
-  const locations = new Map(nodes.map((node) => [node.index, node]));
-  if (locations.size !== nodes.length) return null;
-  for (const { type, fields } of edits) {
-    const expected = LAYOUTS.get(type);
-    if (expected && (fields.length !== expected.length || !expected.every(([name, kind], i) =>
-      fields[i].name === name && fields[i].kind === kind && fields[i].count === 1))) return null;
-  }
-  const inlineEdits = new Map(edits.map(({ start, end }) => [start, end]));
-  const decoded = new Map();
-
-  function read(index, type) {
-    const location = locations.get(index);
-    if (!location || location.type !== type) return null;
-    if (decoded.has(index)) return decoded.get(index);
-    const { start, end } = location;
-    if (start < 0 || end > raw.length || start + 2 > end || raw.readUInt16BE(start) !== type) {
-      throw new InvalidPeriodicRecord();
-    }
-    let position = inlineEdits.get(start + 2) ?? start + 2;
-    if (position < start + 2 || position >= end) throw new InvalidPeriodicRecord();
-
-    function take(size, readValue) {
-      if (position + size > end) throw new InvalidPeriodicRecord();
-      const value = readValue.call(raw, position);
-      position += size;
-      return value;
-    }
-
-    // Positive short pointers are one-based. A negative prefix adds another base-32767 digit.
-    function pointer() {
-      const high = take(2, raw.readInt16BE);
-      if (high > 0) return high - 1;
-      const low = take(2, raw.readInt16BE);
-      if (high >= 0 || low <= 0) throw new InvalidPeriodicRecord();
-      return low * 32767 - high - 1;
-    }
-
-    function scalar() {
-      const value = take(8, raw.readDoubleBE);
-      if (!Number.isFinite(value)) throw new InvalidPeriodicRecord();
-      return value;
-    }
-
-    const readers = {
-      p: pointer,
-      d: () => take(4, raw.readInt32BE),
-      c: () => String.fromCharCode(take(1, raw.readUInt8)),
-      f: scalar,
-      v: () => [scalar(), scalar(), scalar()],
-    };
-    if (pointer() !== index) throw new InvalidPeriodicRecord();
-    const record = Object.fromEntries(LAYOUTS.get(type).map(([name, encoding]) => [name, readers[encoding]()]));
-    if (position !== end) throw new InvalidPeriodicRecord();
-    decoded.set(index, record);
-    return record;
-  }
-
-  return { read, nodes };
-}
+});
 
 function isSense(value) {
   return value === "+" || value === "-";
@@ -122,7 +49,7 @@ function readRing(read, loopIndex, loop) {
 }
 
 function readPeriodicRings(part, brep) {
-  const reader = nativeReader(part, brep);
+  const reader = nativeReader(part, brep, SCHEMA, LAYOUTS);
   if (!reader) return null;
   const { read, nodes } = reader;
   const candidates = new Map();
@@ -152,7 +79,7 @@ function readPeriodicRings(part, brep) {
       candidates.set(face.node_id, { surface, rings: [a, b], sameSense: face.sense === support.sense });
     }
   } catch (error) {
-    if (error instanceof InvalidPeriodicRecord) return null;
+    if (error instanceof InvalidNativeRecord) return null;
     throw error;
   }
   return candidates.size ? candidates : null;

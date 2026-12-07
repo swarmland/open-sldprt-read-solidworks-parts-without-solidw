@@ -63,3 +63,11 @@ Run the cohort with `--check-extended` and a separate output path to reproduce t
 ## Primary partition frame
 
 The project-owned primary-frame reader checks the little-endian section length, the 16-byte partition identifier, and the eight zero bytes at the end of the section. Each zlib chunk records its expanded and compressed lengths. The reader checks the input extent, caps inflation at the declared length, and requires the exact reported number of input and output bytes for each chunk. It returns only the primary section and requires the resulting size to agree with the located record spans. The optional decoder uses the ordinary export path for unsupported frames.
+
+## Closed torus–cylinder intersection rings
+
+The optional mode also reads supported closed intersections from the native `SCH_3701250_37102_13006` layout. It verifies the EDGE, INTERSECTION, CYLINDER, TORUS and INTERSECTION_DATA spans. Paired chart samples must describe a single complete winding, agree in model coordinates, and select one inner branch of the analytic intersection. The output fits four bounded spline arcs from that branch and shares them with the two adjacent faces. A bounded cylindrical patch lying clear of the selected seam can retain its original face. All these conditions use the native part's own geometry.
+
+`SpoolBig` then matches the published STEP's 59 faces, 129 edges and 84 vertices and exact directed incidence. Its largest sampled boundary deviation is approximately 0.000697 mm under the 0.081619 mm limit. Directed material differences are both zero. The older absolute-volume comparison still reports a mismatch. Independent integration of the saved revolved cone, torus and cylinder dimensions, less the blind holes, centre drilling, double-D cavity and transverse bore, gives 496012.519703985 mm³. Adaptive STEP integration gives approximately 496012.519704 mm³ for the reconstructed solid and 496012.502823 mm³ for the published peer. The legacy score retains the original absolute-volume criterion.
+
+The extended CI report separately counts exact incidence, closed shells and sampled distance. It enforces those criteria for the repaired reel with `--require-extended-case SpoolBig`.

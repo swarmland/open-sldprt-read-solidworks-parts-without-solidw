@@ -195,6 +195,7 @@ jobs:
         run: |
           python scripts/verify_real_world.py real-world-corpus \
             --manifest tests/real-world/cohort.json --fetch-osf --check-extended \
+            --require-extended-case SpoolBig \
             --output real-world-extended.json
       - name: Retain real-world topology and distance evidence
         if: ${{ !cancelled() }}

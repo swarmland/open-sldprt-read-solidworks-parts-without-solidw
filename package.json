@@ -21,6 +21,9 @@
     "ellipse-arc.js",
     "bounded-cylinders.js",
     "native-periodic-records.js",
+    "native-record-reader.js",
+    "native-intersection-rings.js",
+    "torus-intersection-export.js",
     "native-primary-section.js",
     "periodic-ring-export.js",
     "index.d.ts"

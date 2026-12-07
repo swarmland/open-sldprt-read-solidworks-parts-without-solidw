@@ -1,6 +1,7 @@
 const { readBrep, brep } = require("sldprt");
 const { writeStep } = require("./write-step");
 const { readPeriodicRings } = require("./native-periodic-records");
+const { readIntersectionRings } = require("./native-intersection-rings");
 
 function readNativeBrep(part) {
   if (!(part instanceof Uint8Array)) {
@@ -16,7 +17,10 @@ function readNativeModel(part) {
 /** Convert native SLDPRT bytes to an ISO 10303-21 STEP document. */
 function exportStep(part, options) {
   const native = readNativeBrep(part);
-  const candidates = options?.nativePeriodicRings ? readPeriodicRings(part, native) : null;
+  const candidates = options?.nativePeriodicRings ? {
+    periodicRings: readPeriodicRings(part, native),
+    intersectionRings: readIntersectionRings(part, native),
+  } : {};
   return writeStep(brep.model(native.parsed), options, candidates);
 }
 

@@ -54,4 +54,4 @@ function splitKeepingBoundedCylinders(model) {
   return result;
 }
 
-module.exports = { splitKeepingBoundedCylinders };
+module.exports = { isBoundedCylinder, splitKeepingBoundedCylinders };

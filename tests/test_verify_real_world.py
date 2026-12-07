@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.verify_pair import ROOT
-from scripts.verify_real_world import ENGINES, load_manifest, measure, verified_asset, verify
+from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_topology_and_distance, verified_asset, verify
 
 
 CUBE = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
@@ -61,6 +61,7 @@ class RealWorldRunnerTest(unittest.TestCase):
         self.assertEqual(measured["status"], "match")
         comparison = measured["comparison"]
         self.assertTrue(comparison["brep_topology"]["isomorphic"])
+        self.assertTrue(passes_topology_and_distance({**comparison, "passed": False}))
         distance = comparison["surface_distance"]
         self.assertEqual(distance["limit_percent_of_reference_diagonal"], 0.05)
         self.assertEqual(distance["export_to_reference_mm"], 0)
