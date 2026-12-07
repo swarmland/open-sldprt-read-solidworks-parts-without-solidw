@@ -1,2 +1,17 @@
 # open-sldprt-read-solidworks-parts-without-solidw
 Open .SLDPRT: read SolidWorks parts without SolidWorks: A standalone open-source library that decodes SolidWorks .SLDPRT geometry, tested against paired STEP exports.
+
+## Export a part to STEP
+
+Use Node.js 18 or newer and run `npm ci`. The library accepts native part bytes and returns STEP text. Conversion runs locally. Unsupported geometry or unreadable input can raise an error.
+
+```js
+const fs = require("node:fs");
+const { exportStep } = require("./");
+const part = fs.readFileSync("model.SLDPRT");
+fs.writeFileSync("model.step", exportStep(part));
+```
+
+The native geometry reader and STEP writer come from the pinned Apache-2.0 dependency [solidworks-converters](https://github.com/blussyya/solidworks-converters/tree/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16). Its LICENSE and NOTICE accompany the package. The paired regression currently covers one SolidWorks 2022 rectangular solid.
+
+Run `npm test` for the byte-input API and follow the [fixture instructions](tests/fixtures/sw2022-cube/README.md) to verify the exported solid against the SolidWorks STEP reference.
