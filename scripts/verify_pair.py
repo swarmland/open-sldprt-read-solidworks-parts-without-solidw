@@ -1,4 +1,5 @@
 """Compare a native SLDPRT export with a one-solid STEP reference in millimetres."""
+from collections import Counter
 import argparse
 import json
 import os
@@ -27,6 +28,22 @@ LENGTH_TOL_MM = 1e-6
 VOLUME_TOL_MM3 = 1e-6
 
 
+def component_inventory(container):
+    counts = Counter()
+    pending = [container]
+    while pending:
+        shape = pending.pop()
+        if shape.ShapeType() in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
+            children = TopoDS_Iterator(shape)
+            while children.More():
+                pending.append(children.Value())
+                children.Next()
+        else:
+            kind = shape.ShapeType().name.removeprefix("TopAbs_").lower()
+            counts[kind] += 1
+    return ", ".join(f"{kind}={counts[kind]}" for kind in sorted(counts))
+
+
 def load_step(path):
     reader = STEPControl_Reader()
     if reader.ReadFile(str(path)) != IFSelect_RetDone:
@@ -41,10 +58,11 @@ def load_step(path):
         children = TopoDS_Iterator(shape)  # Compose parent location and orientation.
         if not children.More():
             raise ValueError(f"Empty container in {path}")
-        shape = children.Value()
+        child = children.Value()
         children.Next()
         if children.More():
-            raise ValueError(f"Expected one solid without sibling geometry in {path}")
+            raise ValueError(f"Expected one solid without sibling geometry in {path} ({component_inventory(shape)})")
+        shape = child
     if shape.ShapeType() != TopAbs_SOLID:
         raise ValueError(f"Expected a solid in {path}")
     return shape
