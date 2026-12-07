@@ -9,7 +9,7 @@ PAIR_VERIFIER = Path(__file__).resolve().with_name("verify_pair.py")
 
 
 def verify_directory(root, *, check_surface_area=False, check_vertices=False, check_surface_distance=False,
-                     check_shells=False, check_export_schema=False, check_topology=False):
+                     check_shells=False, check_export_schema=False, check_topology=False, check_units=False):
     cases = []
     totals = {"match": 0, "mismatch": 0, "error": 0}
     try:
@@ -30,6 +30,8 @@ def verify_directory(root, *, check_surface_area=False, check_vertices=False, ch
         options.append("--check-export-schema")
     if check_topology:
         options.append("--check-topology")
+    if check_units:
+        options.append("--check-units")
     for folder in folders:
         run = subprocess.run(
             [sys.executable, PAIR_VERIFIER, *options, folder / "model.SLDPRT", folder / "model.step"],
@@ -60,10 +62,11 @@ if __name__ == "__main__":
     parser.add_argument("--check-export-schema", action="store_true",
                         help="Check each generated AP214 STEP header and model diagnostics")
     parser.add_argument("--check-topology", action="store_true", help="Require an exact typed STEP B-rep incidence match")
+    parser.add_argument("--check-units", action="store_true", help="Require the same effective STEP unit scales")
     args = parser.parse_args()
     status, report = verify_directory(args.root, check_surface_area=args.check_surface_area,
                                       check_vertices=args.check_vertices, check_surface_distance=args.check_surface_distance,
                                       check_shells=args.check_shells, check_export_schema=args.check_export_schema,
-                                      check_topology=args.check_topology)
+                                      check_topology=args.check_topology, check_units=args.check_units)
     print(json.dumps(report, indent=2))
     sys.exit(status)

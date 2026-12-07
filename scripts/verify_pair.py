@@ -31,11 +31,13 @@ from OCP.TopTools import TopTools_IndexedMapOfShape
 if __package__:
     from .shell_checks import compare_shells
     from .step_schema import validate_export_envelope, validate_export_model
+    from .step_units import read_units
     from .surface_distance import compare_boundaries
     from .topology_graph import compare_topology
 else:
     from shell_checks import compare_shells
     from step_schema import validate_export_envelope, validate_export_model
+    from step_units import read_units
     from surface_distance import compare_boundaries
     from topology_graph import compare_topology
 
@@ -86,14 +88,16 @@ def transfer_step_root(reader, path):
     return shape
 
 
-def read_step_root(path):
-    return transfer_step_root(read_step_model(path), path)
+def read_step_root(path, *, reader=None):
+    if reader is None:
+        reader = read_step_model(path)
+    return transfer_step_root(reader, path)
 
 
-def load_wireframe_reference(path):
+def load_wireframe_reference(path, *, reader=None):
     solid = None
     omitted = Counter()
-    for component in components(read_step_root(path)):
+    for component in components(read_step_root(path, reader=reader)):
         kind = component_kind(component)
         if kind in ("edge", "wire", "vertex"):
             omitted[kind] += 1
@@ -121,8 +125,8 @@ def single_solid(shape, path):
     return shape
 
 
-def load_step(path):
-    return single_solid(read_step_root(path), path)
+def load_step(path, *, reader=None):
+    return single_solid(read_step_root(path, reader=reader), path)
 
 
 def volume(shape):
@@ -248,7 +252,7 @@ def material_probes(shapes, coordinates):
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
             probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
-            check_export_schema=False, check_topology=False):
+            check_export_schema=False, check_topology=False, check_units=False):
     schema = None
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
@@ -263,11 +267,14 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         reader = read_step_model(output)
         if check_export_schema:
             schema = validate_export_model(reader)
+        export_units = read_units(reader) if check_units else None
         actual_shape = single_solid(transfer_step_root(reader, output), output)
+    reference_reader = read_step_model(reference) if check_units else None
+    reference_units = read_units(reference_reader) if check_units else None
     if allow_reference_wireframe:
-        expected_shape, omitted = load_wireframe_reference(reference)
+        expected_shape, omitted = load_wireframe_reference(reference, reader=reference_reader)
     else:
-        expected_shape = load_step(reference)
+        expected_shape = load_step(reference, reader=reference_reader)
     actual = properties(actual_shape, check_vertices=check_vertices)
     expected = properties(expected_shape, check_vertices=check_vertices)
     if actual["counts"]["faces"] != expected["counts"]["faces"]:
@@ -285,6 +292,10 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
     }
     if schema is not None:
         report["export_schema"] = schema
+    units_match = True
+    if check_units:
+        units_match = export_units["effective_factors"] == reference_units["effective_factors"]
+        report["unit_comparison"] = {"passed": units_match, "export": export_units, "reference": reference_units}
     area_matches = True
     if check_surface_area:
         actual_area = surface_area(actual_shape)
@@ -334,6 +345,7 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
             and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, report["extra_mm3"], report["missing_mm3"]))
             and actual["counts"] == expected["counts"]
             and area_matches
+            and units_match
             and distance_matches
             and shells_match
             and topology_matches
@@ -360,6 +372,7 @@ if __name__ == "__main__":
     parser.add_argument("--check-export-schema", action="store_true",
                         help="Check the generated AP214 STEP header and model diagnostics before transfer")
     parser.add_argument("--check-topology", action="store_true", help="Require an exact typed STEP B-rep incidence match")
+    parser.add_argument("--check-units", action="store_true", help="Require the same effective STEP unit scales")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -371,7 +384,8 @@ if __name__ == "__main__":
                              preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
                              check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
                              check_surface_distance=args.check_surface_distance, check_shells=args.check_shells,
-                             check_export_schema=args.check_export_schema, check_topology=args.check_topology)
+                             check_export_schema=args.check_export_schema, check_topology=args.check_topology,
+                             check_units=args.check_units)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
