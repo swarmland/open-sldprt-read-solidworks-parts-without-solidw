@@ -73,3 +73,9 @@ class PairVerificationTest(unittest.TestCase):
 
         sphere = BRepPrimAPI_MakeSphere(5).Shape()
         self.assertEqual(edge_types(sphere), {"degenerate": 2, "Circle": 1})
+
+    def test_legacy_part_matches_modern_bore_reference(self):
+        code, report = verify(FIXTURES / "sw2011-through-hole/model.SLDPRT",
+                              FIXTURES / "sw2022-through-hole/model.step")
+        self.assertEqual(code, 0, report)
+        self.assertTrue(report["passed"])
