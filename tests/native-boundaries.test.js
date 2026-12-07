@@ -48,3 +48,23 @@ test("ring edges, isolated apex vertices and faces without loops remain distinct
   assert.equal(sphere.faces.length, 1);
   assert.deepEqual(sphere.faces[0].loops, []);
 });
+
+test("material and surrounding void use the same native faces in opposite directions", () => {
+  for (const [name, expectedCount] of [["sw2022-cube", 6], ["sw2022-open-shell", 11]]) {
+    const { bodies, faces } = graph(name);
+    assert.equal(bodies.length, 1);
+    const [body] = bodies;
+    assert.ok(Number.isInteger(body.bodyId));
+    assert.equal(body.type, "solid");
+    assert.deepEqual(body.regions.map((r) => r.type).sort(), ["solid", "void"]);
+    const ids = new Set(faces.map((face) => face.faceId));
+    assert.equal(ids.size, expectedCount);
+    for (const region of body.regions) {
+      assert.equal(region.shells.length, 1);
+      const { faceUses } = region.shells[0];
+      assert.equal(faceUses.length, expectedCount);
+      assert.deepEqual(new Set(faceUses.map((use) => use.faceId)), ids);
+      assert.ok(faceUses.every((use) => use.reversed === (region.type === "void")));
+    }
+  }
+});
