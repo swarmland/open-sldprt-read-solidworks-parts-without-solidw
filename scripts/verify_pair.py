@@ -9,7 +9,7 @@ from pathlib import Path
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve
-from OCP.TopoDS import TopoDS
+from OCP.TopoDS import TopoDS, TopoDS_Iterator
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepBndLib import BRepBndLib
@@ -18,7 +18,7 @@ from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
 from OCP.TopExp import TopExp
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
@@ -37,6 +37,16 @@ def load_step(path):
     shape = reader.OneShape()
     if shape.IsNull() or not BRepCheck_Analyzer(shape).IsValid():
         raise ValueError(f"Invalid shape in {path}")
+    while shape.ShapeType() in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
+        children = TopoDS_Iterator(shape)  # Compose parent location and orientation.
+        if not children.More():
+            raise ValueError(f"Empty container in {path}")
+        shape = children.Value()
+        children.Next()
+        if children.More():
+            raise ValueError(f"Expected one solid without sibling geometry in {path}")
+    if shape.ShapeType() != TopAbs_SOLID:
+        raise ValueError(f"Expected a solid in {path}")
     return shape
 
 
