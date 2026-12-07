@@ -288,3 +288,12 @@ class TorusTest(CubeReferenceTest):
                 for x, expected in ((0, TopAbs_OUT), (5, TopAbs_IN), (8, TopAbs_OUT)):
                     state = BRepClass3d_SolidClassifier(shape, gp_Pnt(x, 0, 0), 1e-7).State()
                     self.assertEqual(state, expected)
+
+
+class SphereTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-sphere"
+    expected = ((-5, -5, -5, 5, 5, 5), 4 * math.pi * 5**3 / 3, [1, 2, 7])
+    digests = {
+        "model.SLDPRT": "03b72028c5a3169a2af63cb3da896f5df1546641f6a660f583d27e39431a36a1",
+        "model.step": "8997139d676a549ba1562e30c218395a5e4ccf1b8681ac58903b515153a4826b",
+    }

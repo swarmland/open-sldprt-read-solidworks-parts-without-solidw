@@ -16,7 +16,8 @@
   },
   "files": [
     "index.js",
-    "bin/open-sldprt.js"
+    "bin/open-sldprt.js",
+    "write-step.js"
   ],
   "bin": {
     "open-sldprt": "bin/open-sldprt.js"
