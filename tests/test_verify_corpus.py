@@ -21,7 +21,7 @@ class CorpusVerificationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             shutil.copytree(BORE, root / "c-match")
-            code, report = run_corpus(root, "--check-surface-area", "--check-vertices", "--check-surface-distance", "--check-shells", "--check-export-schema")
+            code, report = run_corpus(root, "--check-surface-area", "--check-vertices", "--check-surface-distance", "--check-shells", "--check-export-schema", "--check-topology")
             self.assertEqual(code, 0, report)
             comparison = report["cases"][0]["result"]
             self.assertGreater(comparison["reference"]["surface_area_mm2"], 0)
@@ -30,6 +30,7 @@ class CorpusVerificationTest(unittest.TestCase):
             self.assertLessEqual(comparison["surface_distance"]["max_percent_of_reference_diagonal"], 0.1)
             self.assertTrue(comparison["shell_topology"]["passed"])
             self.assertGreater(comparison["export_schema"]["entities_checked"], 0)
+            self.assertTrue(comparison["brep_topology"]["isomorphic"])
             self.assertGreater(comparison["reference"]["counts"]["vertices"], 0)
             self.assertEqual(comparison["export"]["counts"]["vertices"], comparison["reference"]["counts"]["vertices"])
 

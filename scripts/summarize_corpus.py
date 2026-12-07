@@ -67,6 +67,7 @@ def summarize(report, release):
         raise ValueError(f"{release} report contains an invalid sampled surface distance")
     shell_matches = sum(result["shell_topology"]["passed"] for result in results)
     schema_checks = sum(result["export_schema"]["entities_checked"] > 0 for result in results)
+    topology_matches = sum(result["brep_topology"]["isomorphic"] for result in results)
     total = len(expected)
     return "\n".join((
         f"### {release} STEP comparison",
@@ -79,6 +80,7 @@ def summarize(report, release):
         f"- Matching vertex counts: {vertices}/{total}",
         f"- Matching closed shells and edge incidence: {shell_matches}/{total}",
         f"- Generated AP214 STEP model checks passed: {schema_checks}/{total}",
+        f"- Matching B-rep incidence graphs: {topology_matches}/{total}",
         f"- Largest absolute relative surface area delta: {max(area_deltas):.6g}%",
         f"- Largest sampled symmetric Hausdorff distance: {max(distances):.6g}% of reference diagonal",
     ))
