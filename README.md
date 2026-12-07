@@ -101,3 +101,9 @@ For the 2022 through-hole fixture, the axis passes through (5, 5, 10) mm, points
 `readFaceBoundaries(partBytes)` decodes the part once and returns arrays named `vertices`, `edges` and `faces`. Each vertex has the same file-local ID and model-space XYZ in millimetres as `readVertices`. Each edge carries an `edgeId` and either a `vertexIds` pair in start-to-end order or `null` for a closed ring without endpoints.
 
 Each face has a `faceId` and a list of loops. Follow the entries in a loop’s `edgeUses` array in order. For each use, `forward: true` follows the edge's stored direction and `false` reverses it. Use the loop’s `vertexId` to identify an isolated point such as a cone apex. An ordinary edge loop has a null `vertexId`. A whole sphere can have no loops at all. The graph records connectivity, including curved boundaries whose shape cannot be reconstructed from endpoints alone.
+
+### Read planar face equations
+
+`readPlanarFaces(partBytes)` returns one `{ faceId, normal, offsetMm }` per planar face. For any point on the supporting plane, the dot product of the unit normal and the model-space XYZ coordinates in millimetres equals `offsetMm`. The normal follows the decoded face sense. Shells may reverse their use of a face. Coplanar faces retain distinct file-local IDs that can be joined to `readFaceBoundaries`.
+
+For example, the translated prism’s lower X face has normal (−1, 0, 0) and offset −50 mm. Its upper X face has normal (1, 0, 0) and offset 60 mm.
