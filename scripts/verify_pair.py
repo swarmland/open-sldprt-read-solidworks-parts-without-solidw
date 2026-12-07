@@ -30,9 +30,11 @@ from OCP.TopTools import TopTools_IndexedMapOfShape
 
 if __package__:
     from .shell_checks import compare_shells
+    from .step_schema import validate_export_envelope, validate_export_model
     from .surface_distance import compare_boundaries
 else:
     from shell_checks import compare_shells
+    from step_schema import validate_export_envelope, validate_export_model
     from surface_distance import compare_boundaries
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,10 +67,14 @@ def component_inventory(container):
     return ", ".join(f"{kind}={counts[kind]}" for kind in sorted(counts))
 
 
-def read_step_root(path):
+def read_step_model(path):
     reader = STEPControl_Reader()
     if reader.ReadFile(str(path)) != IFSelect_RetDone:
         raise ValueError(f"Unable to read STEP file {path}")
+    return reader
+
+
+def transfer_step_root(reader, path):
     reader.SetSystemLengthUnit(1.0)
     if reader.NbRootsForTransfer() != 1 or reader.TransferRoots() != 1:
         raise ValueError(f"Expected one transferable root in {path}")
@@ -76,6 +82,10 @@ def read_step_root(path):
     if shape.IsNull() or not BRepCheck_Analyzer(shape).IsValid():
         raise ValueError(f"Invalid shape in {path}")
     return shape
+
+
+def read_step_root(path):
+    return transfer_step_root(read_step_model(path), path)
 
 
 def load_wireframe_reference(path):
@@ -94,8 +104,7 @@ def load_wireframe_reference(path):
     return solid, dict(omitted)
 
 
-def load_step(path):
-    shape = read_step_root(path)
+def single_solid(shape, path):
     while shape.ShapeType() in (TopAbs_COMPOUND, TopAbs_COMPSOLID):
         children = TopoDS_Iterator(shape)  # Compose parent location and orientation.
         if not children.More():
@@ -108,6 +117,10 @@ def load_step(path):
     if shape.ShapeType() != TopAbs_SOLID:
         raise ValueError(f"Expected a solid in {path}")
     return shape
+
+
+def load_step(path):
+    return single_solid(read_step_root(path), path)
 
 
 def volume(shape):
@@ -232,7 +245,9 @@ def material_probes(shapes, coordinates):
 
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
-            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False):
+            probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
+            check_export_schema=False):
+    schema = None
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -241,7 +256,12 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
                 ["node", ROOT / "bin/open-sldprt.js", *options, "-"],
                 stdin=source, stdout=target, cwd=directory, check=True,
             )
-        actual_shape = load_step(output)
+        if check_export_schema:
+            validate_export_envelope(output)
+        reader = read_step_model(output)
+        if check_export_schema:
+            schema = validate_export_model(reader)
+        actual_shape = single_solid(transfer_step_root(reader, output), output)
     if allow_reference_wireframe:
         expected_shape, omitted = load_wireframe_reference(reference)
     else:
@@ -261,6 +281,8 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         "bounds_delta_mm": bounds_delta, "volume_delta_mm3": volume_delta,
         "tolerances": {"length_mm": LENGTH_TOL_MM, "volume_mm3": VOLUME_TOL_MM3, "counts": 0},
     }
+    if schema is not None:
+        report["export_schema"] = schema
     area_matches = True
     if check_surface_area:
         actual_area = surface_area(actual_shape)
@@ -328,6 +350,8 @@ if __name__ == "__main__":
     parser.add_argument("--check-surface-distance", action="store_true",
                         help="Require sampled symmetric Hausdorff distance within 0.1% of the reference diagonal")
     parser.add_argument("--check-shells", action="store_true", help="Require matching closed oriented STEP shells")
+    parser.add_argument("--check-export-schema", action="store_true",
+                        help="Check the generated AP214 STEP header and model diagnostics before transfer")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -338,7 +362,8 @@ if __name__ == "__main__":
                              allow_reference_wireframe=args.allow_reference_wireframe,
                              preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
                              check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
-                             check_surface_distance=args.check_surface_distance, check_shells=args.check_shells)
+                             check_surface_distance=args.check_surface_distance, check_shells=args.check_shells,
+                             check_export_schema=args.check_export_schema)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
