@@ -276,6 +276,29 @@ def compare_steps(exported, reference, *, allow_reference_wireframe=False, prese
         expected_shape, omitted = load_wireframe_reference(reference, reader=reference_reader)
     else:
         expected_shape = load_step(reference, reader=reference_reader)
+    report = compare_solids(
+        actual_shape, expected_shape, probes=probes, check_surface_area=check_surface_area,
+        check_vertices=check_vertices, check_surface_distance=check_surface_distance, check_shells=check_shells,
+        check_topology=check_topology, check_geometry_types=check_geometry_types,
+        surface_distance_limit_percent=surface_distance_limit_percent,
+    )
+    if schema is not None:
+        report["export_schema"] = schema
+    if check_units:
+        units_match = export_units["effective_factors"] == reference_units["effective_factors"]
+        report["unit_comparison"] = {"passed": units_match, "export": export_units, "reference": reference_units}
+        report["passed"] = report["passed"] and units_match
+    if allow_reference_wireframe:
+        report["comparison_scope"] = "export against the sole reference solid"
+        report["omitted_reference_components"] = omitted
+    if preserve_trimmed_cylinders:
+        report["export_options"] = {"preserve_trimmed_cylinders": True}
+    return report
+
+
+def compare_solids(actual_shape, expected_shape, *, probes=(), check_surface_area=False, check_vertices=False,
+                   check_surface_distance=False, check_shells=False, check_topology=False, check_geometry_types=False,
+                   surface_distance_limit_percent=None):
     actual = properties(actual_shape, check_vertices=check_vertices)
     expected = properties(expected_shape, check_vertices=check_vertices)
     if actual["counts"]["faces"] != expected["counts"]["faces"]:
@@ -291,12 +314,6 @@ def compare_steps(exported, reference, *, allow_reference_wireframe=False, prese
         "bounds_delta_mm": bounds_delta, "volume_delta_mm3": volume_delta,
         "tolerances": {"length_mm": LENGTH_TOL_MM, "volume_mm3": VOLUME_TOL_MM3, "counts": 0},
     }
-    if schema is not None:
-        report["export_schema"] = schema
-    units_match = True
-    if check_units:
-        units_match = export_units["effective_factors"] == reference_units["effective_factors"]
-        report["unit_comparison"] = {"passed": units_match, "export": export_units, "reference": reference_units}
     area_matches = True
     if check_surface_area:
         actual_area = surface_area(actual_shape)
@@ -328,11 +345,6 @@ def compare_steps(exported, reference, *, allow_reference_wireframe=False, prese
         distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"], limit_percent=limit)
         report["surface_distance"] = distance
         distance_matches = distance["max_mm"] <= distance["limit_mm"]
-    if allow_reference_wireframe:
-        report["comparison_scope"] = "export against the sole reference solid"
-        report["omitted_reference_components"] = omitted
-    if preserve_trimmed_cylinders:
-        report["export_options"] = {"preserve_trimmed_cylinders": True}
     if probes:
         report["material_probes"] = material_probes((actual_shape, expected_shape), probes)
     errors = []
@@ -351,7 +363,6 @@ def compare_steps(exported, reference, *, allow_reference_wireframe=False, prese
             and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, report["extra_mm3"], report["missing_mm3"]))
             and actual["counts"] == expected["counts"]
             and area_matches
-            and units_match
             and distance_matches
             and shells_match
             and topology_matches
