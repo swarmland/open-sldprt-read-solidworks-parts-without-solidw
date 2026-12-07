@@ -46,3 +46,15 @@ class PairVerificationTest(unittest.TestCase):
         code, report = verify(BORE, ROOT / "README.md")
         self.assertEqual(code, 2, report)
         self.assertFalse(report["passed"])
+
+    def test_failed_boolean_is_rejected(self):
+        from unittest.mock import patch
+
+        from scripts.verify_pair import difference_volume, load_step
+
+        solid = load_step(BORE.with_suffix(".step"))
+        with patch("scripts.verify_pair.BRepAlgoAPI_Cut") as cut:
+            cut.return_value.IsDone.return_value = False
+            with self.assertRaisesRegex(ValueError, "Boolean difference failed"):
+                difference_volume(solid, solid)
+            cut.return_value.Shape.assert_not_called()
