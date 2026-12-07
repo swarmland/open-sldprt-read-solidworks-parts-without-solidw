@@ -96,6 +96,19 @@ class PairVerificationTest(unittest.TestCase):
         self.assertEqual(report["export"]["counts"]["vertices"], 9)
         self.assertEqual(report["reference"]["counts"]["vertices"], 8)
 
+    def test_geometry_type_report_is_opt_in(self):
+        native = FIXTURES / "sw2022-crossed-cylinders/model.SLDPRT"
+        code, default = verify(native, native.with_suffix(".step"))
+        self.assertEqual(code, 0, default)
+        code, report = verify(native, native.with_suffix(".step"), "--check-geometry-types")
+        self.assertEqual(code, 0, report)
+        types = report.pop("geometry_types")
+        self.assertTrue(types["isomorphic"])
+        self.assertEqual(types["export"], types["reference"])
+        self.assertEqual(types["export"]["surfaces"], {"Cylinder": 8, "Plane": 4})
+        self.assertEqual(types["export"]["curves"], {"BSplineCurve": 8, "Circle": 8, "Line": 8})
+        self.assertEqual(report, default)
+
     def test_moved_bore(self):
         code, report = verify(BORE, ROOT / "tests/controls/moved-hole.step")
         self.assertEqual(code, 1, report)

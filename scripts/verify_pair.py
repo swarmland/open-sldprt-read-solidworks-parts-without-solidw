@@ -10,7 +10,6 @@ import tempfile
 from pathlib import Path
 
 from OCP.BRep import BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from OCP.TopoDS import TopoDS, TopoDS_Iterator
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
@@ -33,13 +32,13 @@ if __package__:
     from .step_schema import validate_export_envelope, validate_export_model
     from .step_units import read_units
     from .surface_distance import compare_boundaries
-    from .topology_graph import compare_topology
+    from .topology_graph import compare_geometry_types, compare_topology, curve_type, surface_type
 else:
     from shell_checks import compare_shells
     from step_schema import validate_export_envelope, validate_export_model
     from step_units import read_units
     from surface_distance import compare_boundaries
-    from topology_graph import compare_topology
+    from topology_graph import compare_geometry_types, compare_topology, curve_type, surface_type
 
 ROOT = Path(__file__).resolve().parents[1]
 LENGTH_TOL_MM = 1e-6
@@ -166,7 +165,7 @@ def face_types(shape):
     counts = Counter()
     for index in range(1, faces.Extent() + 1):
         face = TopoDS.Face_s(faces.FindKey(index))
-        kind = BRepAdaptor_Surface(face).GetType().name.removeprefix("GeomAbs_")
+        kind = surface_type(face)
         counts[kind] += 1
     return dict(counts)
 
@@ -177,10 +176,7 @@ def edge_types(shape):
     counts = {}
     for index in range(1, edges.Extent() + 1):
         edge = TopoDS.Edge_s(edges.FindKey(index))
-        if BRep_Tool.Degenerated_s(edge):
-            kind = "degenerate"
-        else:
-            kind = BRepAdaptor_Curve(edge).GetType().name.removeprefix("GeomAbs_")
+        kind = curve_type(edge)
         counts[kind] = counts.get(kind, 0) + 1
     return counts
 
@@ -252,7 +248,7 @@ def material_probes(shapes, coordinates):
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
             probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
-            check_export_schema=False, check_topology=False, check_units=False):
+            check_export_schema=False, check_topology=False, check_units=False, check_geometry_types=False):
     schema = None
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
@@ -317,6 +313,10 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
     if check_topology:
         report["brep_topology"] = compare_topology(actual_shape, expected_shape)
         topology_matches = report["brep_topology"]["isomorphic"]
+    geometry_types_match = True
+    if check_geometry_types:
+        report["geometry_types"] = compare_geometry_types(actual_shape, expected_shape)
+        geometry_types_match = report["geometry_types"]["isomorphic"]
     distance_matches = True
     if check_surface_distance:
         distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"])
@@ -349,6 +349,7 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
             and distance_matches
             and shells_match
             and topology_matches
+            and geometry_types_match
         )
     return report
 
@@ -373,6 +374,8 @@ if __name__ == "__main__":
                         help="Check the generated AP214 STEP header and model diagnostics before transfer")
     parser.add_argument("--check-topology", action="store_true", help="Require an exact typed STEP B-rep incidence match")
     parser.add_argument("--check-units", action="store_true", help="Require the same effective STEP unit scales")
+    parser.add_argument("--check-geometry-types", action="store_true",
+                        help="Require matching surface and curve types in the STEP B-rep correspondence")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -385,7 +388,7 @@ if __name__ == "__main__":
                              check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
                              check_surface_distance=args.check_surface_distance, check_shells=args.check_shells,
                              check_export_schema=args.check_export_schema, check_topology=args.check_topology,
-                             check_units=args.check_units)
+                             check_units=args.check_units, check_geometry_types=args.check_geometry_types)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:

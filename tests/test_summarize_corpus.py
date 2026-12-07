@@ -13,6 +13,7 @@ class CorpusSummaryTest(unittest.TestCase):
                     "bounds_delta_mm": [0, 0, 0, 0, 0, -2e-9],
                     "volume_delta_mm3": 3e-9,
                     "surface_area_delta_percent": 0,
+                    "geometry_types": {"isomorphic": True},
                     "unit_comparison": {"passed": True},
                     "brep_topology": {"isomorphic": True},
                     "export_schema": {"entities_checked": 170},
@@ -40,6 +41,7 @@ class CorpusSummaryTest(unittest.TestCase):
         self.assertIn("Generated AP214 STEP model checks passed: 24/24", summary)
         self.assertIn("Matching B-rep incidence graphs: 24/24", summary)
         self.assertIn("Matching STEP unit scales: 24/24", summary)
+        self.assertIn("Matching STEP surface and curve types: 24/24", summary)
         self.assertIn("Largest absolute relative surface area delta: 0.125%", summary)
         self.assertIn("Largest sampled symmetric Hausdorff distance: 0.004%", summary)
 

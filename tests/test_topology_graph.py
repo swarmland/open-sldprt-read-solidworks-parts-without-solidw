@@ -5,13 +5,13 @@ from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeVertex
 from OCP.BRepCheck import BRepCheck_Analyzer
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeHalfSpace, BRepPrimAPI_MakePrism
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeHalfSpace, BRepPrimAPI_MakePrism
 from OCP.TopAbs import TopAbs_FACE, TopAbs_INTERNAL
 from OCP.TopoDS import TopoDS
 from OCP.gp import gp_Dir, gp_Pln, gp_Pnt, gp_Vec
 
 from scripts.shell_checks import occurrences
-from scripts.topology_graph import boundary_graph, compare_topology, isomorphic
+from scripts.topology_graph import boundary_graph, compare_geometry_types, compare_topology, isomorphic
 from scripts.verify_pair import properties
 
 
@@ -85,6 +85,22 @@ class TopologyGraphTest(unittest.TestCase):
         self.assertEqual(report["export_node_counts"]["face vertex use"], 2)
         self.assertEqual(report["export_node_counts"], report["reference_node_counts"])
         self.assertFalse(report["isomorphic"])
+
+    def test_same_topology_with_a_different_surface_type_fails(self):
+        cylinder = BRepPrimAPI_MakeCylinder(10, 10).Shape()
+        frustum = BRepPrimAPI_MakeCone(10, 5, 10).Shape()
+        self.assertTrue(compare_topology(cylinder, frustum)["isomorphic"])
+        types = compare_geometry_types(cylinder, frustum)
+        self.assertFalse(types["isomorphic"])
+        self.assertEqual(types["export"]["surfaces"], {"Cylinder": 1, "Plane": 2})
+        self.assertEqual(types["reference"]["surfaces"], {"Cone": 1, "Plane": 2})
+        self.assertEqual(types["export"]["curves"], types["reference"]["curves"])
+
+    def test_equal_histograms_can_have_different_incidence(self):
+        links = [{(i - 1) % 4: {"incidence"}, (i + 1) % 4: {"incidence"}} for i in range(4)]
+        adjacent = ["face:Plane", "face:Plane", "face:Cylinder", "face:Cylinder"]
+        alternating = ["face:Plane", "face:Cylinder", "face:Plane", "face:Cylinder"]
+        self.assertFalse(isomorphic((adjacent, links), (alternating, links)))
 
     def test_different_sizes_with_equal_brep_structure_match(self):
         small = BRepPrimAPI_MakeBox(10, 10, 10).Shape()
