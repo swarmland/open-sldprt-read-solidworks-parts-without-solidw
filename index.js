@@ -2,6 +2,7 @@ const { readBrep, brep } = require("sldprt");
 const { writeStep } = require("./write-step");
 const { readPeriodicRings } = require("./native-periodic-records");
 const { readIntersectionRings } = require("./native-intersection-rings");
+const { readRuledSweeps } = require("./native-ruled-sweep");
 
 function readNativeBrep(part) {
   if (!(part instanceof Uint8Array)) {
@@ -20,6 +21,7 @@ function exportStep(part, options) {
   const candidates = options?.nativePeriodicRings ? {
     periodicRings: readPeriodicRings(part, native),
     intersectionRings: readIntersectionRings(part, native),
+    ruledSweeps: readRuledSweeps(part, native),
   } : {};
   return writeStep(brep.model(native.parsed), options, candidates);
 }

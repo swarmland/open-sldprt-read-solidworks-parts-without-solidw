@@ -10,6 +10,7 @@ const { splitKeepingBoundedCylinders } = require("./bounded-cylinders");
 
 const { withPeriodicRings } = require("./periodic-ring-export");
 const { withIntersectionRings } = require("./torus-intersection-export");
+const { withRuledSweeps } = require("./native-ruled-sweep");
 
 function adaptEllipseArcs(model) {
   for (const edge of model.edges.values()) {
@@ -20,7 +21,7 @@ function adaptEllipseArcs(model) {
   }
 }
 
-function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicRings, intersectionRings } = {}) {
+function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicRings, intersectionRings, ruledSweeps } = {}) {
   if (intersectionRings) {
     const repaired = withIntersectionRings(model, intersectionRings);
     if (repaired) {
@@ -35,6 +36,14 @@ function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicR
     if (periodic) {
       adaptEllipseArcs(periodic);
       return step.write(periodic, { description: `Open SLDPRT decoded ${periodicRings.size} native periodic faces` });
+    }
+  }
+  if (ruledSweeps) {
+    const repaired = withRuledSweeps(model, ruledSweeps);
+    if (repaired) {
+      return fromNative(repaired.model, {
+        description: `Open SLDPRT decoded ${repaired.count} native ruled sweeps`,
+      }).text;
     }
   }
   const [face] = model.faces;

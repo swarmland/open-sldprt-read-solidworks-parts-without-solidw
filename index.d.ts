@@ -2,7 +2,7 @@
 export type XYZ = [number, number, number];
 
 export interface ExportOptions {
-  /** Decode supported native periodic faces and intersection rings where possible. */
+  /** Decode supported native periodic faces, intersection rings and swept surfaces. */
   nativePeriodicRings?: boolean;
   preserveTrimmedCylinders?: boolean;
 }

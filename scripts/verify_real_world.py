@@ -65,10 +65,13 @@ def native_decode_evidence(exported):
     evidence = {"native_periodic_faces": int(faces[1]) if faces else 0}
     if rings:
         evidence["native_intersection_rings"] = int(rings[1])
+    sweeps = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native ruled sweeps'\),", header)
+    if sweeps:
+        evidence["native_ruled_sweeps"] = int(sweeps[1])
     return evidence
 
 
-def measure(engine, native, reference, *, multi_solid=False, native_periodic=False, extended=False):
+def measure(engine, native, reference, *, multi_solid=False, native_periodic=False, extended=False, typed=False):
     command = ENGINES[engine]
     if native_periodic:
         command = [*command[:-1], "--native-periodic-rings", command[-1]]
@@ -82,7 +85,10 @@ def measure(engine, native, reference, *, multi_solid=False, native_periodic=Fal
         evidence = native_decode_evidence(exported) if native_periodic else {}
         try:
             compare = compare_multiple_steps if multi_solid else compare_steps
-            result = compare(exported, reference, **(EXTENDED_CHECKS if extended else {}))
+            checks = dict(EXTENDED_CHECKS) if extended else {}
+            if typed:
+                checks["check_geometry_types"] = True
+            result = compare(exported, reference, **checks)
         except (OSError, ValueError, RuntimeError) as error:
             return {**evidence, "status": "comparison-error", "error": str(error).replace(str(exported), "exported STEP")}
         if "error" in result:
@@ -102,6 +108,7 @@ def passes_topology_and_distance(result):
     return bool(bodies) and all(
         body.get("brep_topology", {}).get("isomorphic")
         and body.get("shell_topology", {}).get("passed")
+        and body.get("geometry_types", {"isomorphic": True})["isomorphic"]
         and body["surface_distance"]["max_mm"] <= body["surface_distance"]["limit_mm"]
         for body in bodies
     )
@@ -121,7 +128,7 @@ def load_manifest(path):
     return {**manifest, "pairs": cases, "sources": [part["source"] for part in parts]}
 
 
-def verify(source, manifest, *, fetch=False, extended=False):
+def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
     cases = []
     seen = set()
     unavailable = 0
@@ -143,7 +150,8 @@ def verify(source, manifest, *, fetch=False, extended=False):
             multi_solid = case.get("comparison") == "multi-solid"
             results = {
                 engine: measure(engine, native, reference, multi_solid=multi_solid,
-                                native_periodic=frozen and engine == "project", extended=extended)
+                                native_periodic=frozen and engine == "project", extended=extended,
+                                typed=identifier in typed_cases)
                 for engine in ENGINES
             }
         if extended:
@@ -174,6 +182,8 @@ def verify(source, manifest, *, fetch=False, extended=False):
         if "sources" in manifest:
             report["unavailable_sources"] = unavailable
         report["extended_checks"] = EXTENDED_CHECKS
+        if typed_cases:
+            report["typed_cases"] = sorted(typed_cases)
         report["topology_distance_matches"] = {
             engine: sum(case["engines"][engine]["topology_distance_passed"] for case in cases)
             for engine in ENGINES
@@ -205,12 +215,15 @@ if __name__ == "__main__":
                          help="Report exact B-Rep topology and 0.05%% sampled boundary distance")
     parser.add_argument("--require-extended-case", action="append", default=[], metavar="ID",
                         help="Require exact topology, closed shells and sampled distance for this extended case")
+    parser.add_argument("--require-typed-case", action="append", default=[], metavar="ID",
+                        help="Also require exact geometry classes for this extended case")
     args = parser.parse_args()
-    if args.require_extended_case and not args.check_extended:
-        parser.error("--require-extended-case requires --check-extended")
+    required_cases = set(args.require_extended_case) | set(args.require_typed_case)
+    if required_cases and not args.check_extended:
+        parser.error("--require-extended-case and --require-typed-case require --check-extended")
     try:
         report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_osf,
-                        extended=args.check_extended)
+                        extended=args.check_extended, typed_cases=args.require_typed_case)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     except (OSError, KeyError, ValueError) as error:
         parser.exit(2, f"{error}\n")
@@ -218,8 +231,8 @@ if __name__ == "__main__":
         parser.exit(2, "Some frozen CAD assets could not be verified. See the retained report.\n")
     if args.require_target and not report.get("milestone_passed"):
         parser.exit(1, "The frozen cohort falls below its target. See the retained report.\n")
-    if args.require_extended_case:
+    if required_cases:
         passed = {case["fixture"] for case in report["cases"] if case["engines"]["project"]["topology_distance_passed"]}
-        failed = sorted(set(args.require_extended_case) - passed)
+        failed = sorted(required_cases - passed)
         if failed:
             parser.exit(1, f"Extended topology or distance failed: {', '.join(failed)}\n")
