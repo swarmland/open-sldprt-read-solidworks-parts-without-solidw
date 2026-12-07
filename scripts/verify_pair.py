@@ -118,9 +118,12 @@ def surface_area(shape):
     return area
 
 
-def properties(shape):
+def properties(shape, *, check_vertices=False):
     counts = {}
-    for name, kind in (("solids", TopAbs_SOLID), ("faces", TopAbs_FACE), ("edges", TopAbs_EDGE)):
+    kinds = [("solids", TopAbs_SOLID), ("faces", TopAbs_FACE), ("edges", TopAbs_EDGE)]
+    if check_vertices:
+        kinds.append(("vertices", TopAbs_VERTEX))
+    for name, kind in kinds:
         entities = TopTools_IndexedMapOfShape()
         TopExp.MapShapes_s(shape, kind, entities)
         counts[name] = entities.Extent()
@@ -222,7 +225,7 @@ def material_probes(shapes, coordinates):
 
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
-            probes=(), check_surface_area=False):
+            probes=(), check_surface_area=False, check_vertices=False):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -236,7 +239,8 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         expected_shape, omitted = load_wireframe_reference(reference)
     else:
         expected_shape = load_step(reference)
-    actual, expected = properties(actual_shape), properties(expected_shape)
+    actual = properties(actual_shape, check_vertices=check_vertices)
+    expected = properties(expected_shape, check_vertices=check_vertices)
     if actual["counts"]["faces"] != expected["counts"]["faces"]:
         actual["face_types"] = face_types(actual_shape)
         expected["face_types"] = face_types(expected_shape)
@@ -302,6 +306,7 @@ if __name__ == "__main__":
                         help="Record occupancy at this model-space point, in millimetres (repeatable)")
     parser.add_argument("--check-surface-area", action="store_true",
                         help=f"Require surface area within {SURFACE_AREA_TOL_PERCENT:g}% of the reference")
+    parser.add_argument("--check-vertices", action="store_true", help="Require exact unique STEP vertex counts")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -311,7 +316,7 @@ if __name__ == "__main__":
             report = compare(args.native, args.reference,
                              allow_reference_wireframe=args.allow_reference_wireframe,
                              preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
-                             check_surface_area=args.check_surface_area)
+                             check_surface_area=args.check_surface_area, check_vertices=args.check_vertices)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:

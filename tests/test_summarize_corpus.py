@@ -13,8 +13,8 @@ class CorpusSummaryTest(unittest.TestCase):
                     "bounds_delta_mm": [0, 0, 0, 0, 0, -2e-9],
                     "volume_delta_mm3": 3e-9,
                     "surface_area_delta_percent": 0,
-                    "export": {"counts": {"faces": 6, "edges": 12}},
-                    "reference": {"counts": {"faces": 6, "edges": 12}},
+                    "export": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
+                    "reference": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
                 },
             }
             for name in RELEASE_FIXTURES["SW2022"]
@@ -29,6 +29,7 @@ class CorpusSummaryTest(unittest.TestCase):
         self.assertIn("delta: 4e-09 mm³", summary)
         self.assertIn("Matching face counts: 24/24", summary)
         self.assertIn("Matching edge counts: 24/24", summary)
+        self.assertIn("Matching vertex counts: 24/24", summary)
         self.assertIn("Largest absolute relative surface area delta: 0.125%", summary)
 
     def test_missing_area_measurement_fails(self):

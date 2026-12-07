@@ -57,6 +57,8 @@ def summarize(report, release):
     volume = max(abs(result["volume_delta_mm3"]) for result in results)
     faces = sum(result["export"]["counts"]["faces"] == result["reference"]["counts"]["faces"] for result in results)
     edges = sum(result["export"]["counts"]["edges"] == result["reference"]["counts"]["edges"] for result in results)
+    vertices = sum(result["export"]["counts"]["vertices"] == result["reference"]["counts"]["vertices"]
+                   for result in results)
     area_deltas = [abs(result["surface_area_delta_percent"]) for result in results]
     if not all(math.isfinite(delta) for delta in area_deltas):
         raise ValueError(f"{release} report contains a non-finite surface area delta")
@@ -69,6 +71,7 @@ def summarize(report, release):
         f"- Largest absolute volume delta: {volume:.6g} mm³",
         f"- Matching face counts: {faces}/{total}",
         f"- Matching edge counts: {edges}/{total}",
+        f"- Matching vertex counts: {vertices}/{total}",
         f"- Largest absolute relative surface area delta: {max(area_deltas):.6g}%",
     ))
 
