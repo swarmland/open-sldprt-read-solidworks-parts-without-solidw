@@ -24,7 +24,7 @@ from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_COMPSOLID, TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID, TopAbs_VERTEX
 from OCP.TopExp import TopExp
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
@@ -153,7 +153,30 @@ def difference_volume(source, other):
     result = operation.Shape()
     if result.IsNull() or not BRepCheck_Analyzer(result).IsValid():
         raise ValueError("Invalid Boolean difference")
-    return volume(result)
+    raw_volume = volume(result)
+    solids = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(result, TopAbs_SOLID, solids)
+    for index in range(1, solids.Extent() + 1):
+        component = solids.FindKey(index)
+        props = GProp_GProps()
+        BRepGProp.VolumeProperties_s(component, props)
+        if props.Mass() <= VOLUME_TOL_MM3:
+            continue
+        point = props.CentreOfMass().Coord()
+        witness, = material_probes((component, other), [point])
+        clearances = witness.get("shell_clearance_mm")
+        if clearances is None:
+            continue
+        # A ball about the witness fits inside both solids. Discount the largest
+        # stored topology tolerance before using it to contradict the subtraction.
+        uncertainty = max(LENGTH_TOL_MM, *(BRep_Tool.MaxTolerance_s(shape, kind)
+                          for shape in (component, other) for kind in (TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX)))
+        radius = min(clearances.values()) - uncertainty
+        if radius > 0 and 4 * math.pi * radius**3 / 3 > VOLUME_TOL_MM3:
+            raise ValueError(f"Cut retained subtracted material at {point} mm; result and tool shell "
+                             f"clearances {clearances['export']:.9g} and {clearances['reference']:.9g} mm; "
+                             f"raw cut volume {raw_volume:.12g} mm3")
+    return raw_volume
 
 
 def material_probes(shapes, coordinates):
