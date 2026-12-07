@@ -15,6 +15,10 @@ function coaxialRing(surface, circle) {
     axisDistance < LENGTH_EPSILON_METRES && Math.abs(circle.r - radius) < LENGTH_EPSILON_METRES;
 }
 
+function hasFullRange(edge) {
+  return edge.sameSense ? edge.t0 === 0 && edge.t1 === TURN : edge.t0 === TURN && edge.t1 === 0;
+}
+
 function matchesResolvedFace(face, candidate, edges) {
   if (face.sameSense !== candidate.sameSense || face.surface.node !== candidate.surface.node ||
       face.surface.type !== candidate.surface.type || face.loops.length !== 2) return false;
@@ -23,7 +27,8 @@ function matchesResolvedFace(face, candidate, edges) {
     const uses = face.loops[i].coedges;
     return uses.length === 1 && uses[0].edge === ring.id && uses[0].sense === ring.sense &&
       edge?.v === null && edge.curve.type === "circle" && edge.curve.node === ring.curve.node &&
-      !edge.pcurves?.length && edge.t0 === 0 && edge.t1 === TURN && coaxialRing(candidate.surface, ring.curve);
+      !edge.pcurves?.length && edge.sameSense === ring.curveForward && hasFullRange(edge) &&
+      coaxialRing(candidate.surface, ring.curve);
   });
 }
 
@@ -76,7 +81,7 @@ function withPeriodicRings(model, candidates) {
   for (const [id, radial] of ringAxes) {
     const stock = splitModel.edges.get(id);
     if (!stock || stock.source !== id || stock.v[0] !== stock.v[1] ||
-        stock.t0 !== 0 || stock.t1 !== TURN) return null;
+        !hasFullRange(stock)) return null;
     rings.set(id, splitRing(splitModel, stock, radial, nextId));
   }
   for (const face of splitModel.faces) {

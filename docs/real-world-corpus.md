@@ -93,3 +93,9 @@ The `real-world-24-baseline` artifact reports every case and its independent exp
 The optional decoder handles opposing bounded analytic patches in the SolidWorks 2023 native layout. Raw shell body pointers distinguish faces whose display IDs repeat across different solids. The decoder verifies the cylinder and torus frames, the opposing trim arcs and their oriented chart bounds. It retains the bounded negative-radial side as one face while the other analytic patches use the normal splitter.
 
 The resulting print-validation model matches across all five published solids. The affected body now matches 38 faces, 92 edges and 56 vertices. Its independently measured volume and both directed material differences satisfy the original strict tolerances. The 24-pair baseline enforces this geometry recovery as well as the repaired SPROUT cases.
+
+### Shared periodic supports and reversed rings
+
+Two native faces can use the same analytic support record. The decoder accepts the second face only when both face records refer to the same support and the native forward and backward support links form a reciprocal pair. It verifies signed circle traversal before inserting the shared STEP seam. Reversed rings keep their decreasing parameter ranges when partitioned at the seam.
+
+The published `Electrical_Enclosure_Support_Leg` now retains all six decoded boundary faces and matches 24 faces, 70 edges and 48 vertices. Both directional material differences and the legacy volume difference are zero in the local verification. CI requires its exact topology and sampled distance alongside the other repaired cases.
