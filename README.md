@@ -85,3 +85,9 @@ console.log(inspectPart(part));
 These counts describe the decoded native boundary before STEP export. For example, the sphere's single native face becomes two hemispheres in STEP.
 
 The two release jobs also compare native body counts, face counts and surface-type counts against the original SolidWorks build records for every controlled part. The loft's four faces labeled `B-surface/parametric` in each release map to `bspline` in the native reader. [SolidWorks 2011 records](https://github.com/blussyya/sldprt-research-dump/blob/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/build_results_2011.json) · [SolidWorks 2022 records](https://github.com/blussyya/sldprt-research-dump/blob/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/build_results.json)
+
+### Measure native cylinders
+
+Call `readCylindricalFaces(partBytes)` for one record per native cylindrical face. Each record contains a file-local `faceId`, an `axisPointMm` in model-space millimetres, a dimensionless unit vector `axisDirection`, and a `radiusMm`. A part with no cylindrical faces returns an empty array. The axis point locates the infinite supporting line. The face's trimming curves determine its physical length. A hole wall and a rounded exterior edge can both have cylindrical support.
+
+For the 2022 through-hole fixture, the axis passes through (5, 5, 10) mm, points along negative Z and has radius 2.5 mm.
