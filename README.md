@@ -117,3 +117,7 @@ Each boundary graph body has a file-local `bodyId`, a decoded `type` and an arra
 A void region can describe the space outside a solid. For example, the native cube’s six faces are shared by its material region and the surrounding void, with opposite orientations. A void region count alone does not tell you how many holes a part contains.
 
 For the known straight-edged prisms, the release jobs also sum signed tetrahedron volumes from the public boundary graph in millimetres. They compare seven SW2011 parts and eight SW2022 parts to the original SolidWorks volume records at 0.000001 mm³. This exercises shell orientation, ordered edge uses, and the positions of vertices on chamfers, recessed walls and split faces.
+
+### A cube resaved across releases
+
+In the controlled corpus, C22 is the 2011 cube, C23 is its 2022 resave and C24 is an independently authored 2022 cube. Across the C22–C23 resave, the reader recovered the same six face IDs with their loops, twelve edge IDs with their endpoints, eight vertex IDs and positions, and oriented shell face uses. The body ID changed from 152 to 166. Each native part matched the other release's STEP solid. C23 also matched the independently authored C24 STEP geometry, although those two native models had different face ID sets. These ID observations apply to this fixture and save operation.
