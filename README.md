@@ -3,7 +3,7 @@ Open .SLDPRT: read SolidWorks parts without SolidWorks: A standalone open-source
 
 ## Install in a downstream Node project
 
-Run `npm pack` in the source checkout to create `open-sldprt-0.1.0.tgz`. In the downstream project, run `npm install /path/to/open-sldprt-0.1.0.tgz`. Import the library with `require("open-sldprt")` or run `npx --no-install open-sldprt part.SLDPRT > part.step`. Installation fetches the pinned reader dependency. Conversion runs locally. The fixture suite and Python verification commands below run from the source checkout.
+Run `npm pack` in the source checkout to create `open-sldprt-0.1.0.tgz`. In the downstream project, run `npm install /path/to/open-sldprt-0.1.0.tgz`. Import the library with `require("open-sldprt")` or run `npx --no-install open-sldprt part.SLDPRT > part.step`. ES modules and TypeScript consumers can use named imports such as `import { readFaceBoundaries } from "open-sldprt"`. The tarball includes declarations for byte inputs, millimetre coordinates and nullable boundary records. Installation fetches the pinned reader dependency. Conversion runs locally. The fixture suite and Python verification commands below run from the source checkout.
 
 ## Export a part to STEP
 

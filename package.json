@@ -19,9 +19,14 @@
     "bin/open-sldprt.js",
     "write-step.js",
     "ellipse-arc.js",
-    "bounded-cylinders.js"
+    "bounded-cylinders.js",
+    "index.d.ts"
   ],
   "bin": {
     "open-sldprt": "bin/open-sldprt.js"
+  },
+  "types": "index.d.ts",
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }
