@@ -58,3 +58,18 @@ class PairVerificationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Boolean difference failed"):
                 difference_volume(solid, solid)
             cut.return_value.Shape.assert_not_called()
+
+    def test_edge_counts_explain_topology_mismatch(self):
+        code, report = verify(BORE, FIXTURES / "sw2022-cube/model.step")
+        self.assertEqual(code, 1, report)
+        self.assertEqual(report["reference"]["edge_types"], {"Line": 12})
+        self.assertIn("Circle", report["export"]["edge_types"])
+        for side in ("export", "reference"):
+            self.assertEqual(sum(report[side]["edge_types"].values()), report[side]["counts"]["edges"])
+
+    def test_spherical_pole_edges(self):
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeSphere
+        from scripts.verify_pair import edge_types
+
+        sphere = BRepPrimAPI_MakeSphere(5).Shape()
+        self.assertEqual(edge_types(sphere), {"degenerate": 2, "Circle": 1})
