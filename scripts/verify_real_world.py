@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 import subprocess
 import tempfile
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from urllib.request import urlopen
 
 if __package__:
@@ -28,6 +28,21 @@ ENGINES = {
 EXTENDED_CHECKS = {"check_topology": True, "check_shells": True, "surface_distance_limit_percent": 0.05}
 
 
+def pinned_public_url(url):
+    parsed = urlparse(url)
+    if parsed.scheme != "https":
+        return False
+    if parsed.netloc == "osf.io":
+        return (not parsed.fragment and re.fullmatch(r"/download/[A-Za-z0-9]+/", parsed.path) is not None
+                and re.fullmatch(r"revision=[1-9][0-9]*", parsed.query) is not None)
+    if parsed.netloc != "raw.githubusercontent.com" or parsed.query or parsed.fragment:
+        return False
+    path = unquote(parsed.path)
+    if ".." in Path(path).parts:
+        return False
+    return re.fullmatch(r"/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[0-9a-f]{40}/.+", path) is not None
+
+
 def verified_asset(source, asset, *, fetch=False):
     relative = Path(asset["path"])
     if relative.is_absolute() or ".." in relative.parts:
@@ -35,8 +50,7 @@ def verified_asset(source, asset, *, fetch=False):
     path = source / relative
     if fetch and not path.exists() and asset.get("url"):
         url = asset["url"]
-        parsed = urlparse(url)
-        if parsed.scheme != "https" or parsed.netloc != "osf.io" or not parsed.path.startswith("/download/"):
+        if not pinned_public_url(url):
             raise ValueError(f"Unexpected CAD asset URL for {relative}")
         for attempt in range(3):
             try:
@@ -123,8 +137,9 @@ def load_manifest(path):
     releases = sorted({case["native_solidworks_year"] for case in cases})
     if len(cases) != manifest["expected_pairs"] or releases != manifest["expected_native_years"]:
         raise ValueError("Frozen cohort count or release coverage differs from its definition")
-    if len({case["native"]["sha256"] for case in cases}) != len(cases):
-        raise ValueError("Frozen cohort repeats a native asset")
+    for kind in ("native", "step"):
+        if len({case[kind]["sha256"] for case in cases}) != len(cases):
+            raise ValueError(f"Frozen cohort repeats a {kind} asset")
     return {**manifest, "pairs": cases, "sources": [part["source"] for part in parts]}
 
 
@@ -157,11 +172,10 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
         if extended:
             for result in results.values():
                 result["topology_distance_passed"] = passes_topology_and_distance(result.get("comparison", {}))
-        cases.append({
-            "fixture": identifier,
-            "native_solidworks_year": case["native_solidworks_year"],
-            "engines": results,
-        })
+        row = {"fixture": identifier, "native_solidworks_year": case["native_solidworks_year"], "engines": results}
+        if "published_solids" in case:
+            row["published_solids"] = case["published_solids"]
+        cases.append(row)
     if not cases:
         raise ValueError("Expected at least one admitted pilot case")
     lock = json.loads((ROOT / "package-lock.json").read_text())
@@ -182,13 +196,15 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
         if "sources" in manifest:
             report["unavailable_sources"] = unavailable
         report["extended_checks"] = EXTENDED_CHECKS
+        if "extended_target" in manifest:
+            report["extended_target"] = manifest["extended_target"]
         if typed_cases:
             report["typed_cases"] = sorted(typed_cases)
         report["topology_distance_matches"] = {
             engine: sum(case["engines"][engine]["topology_distance_passed"] for case in cases)
             for engine in ENGINES
         }
-    elif "sources" in manifest:
+    elif "target" in manifest:
         recoveries = [
             case["fixture"] for case in cases
             if case["engines"]["upstream"]["status"] != "match"
@@ -200,6 +216,8 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
                   and len(recoveries) >= target["project_decoding_recoveries"])
         report.update(target=target, unavailable_sources=unavailable,
                       native_decoding_recoveries=recoveries, milestone_passed=passed)
+    elif "sources" in manifest:
+        report["unavailable_sources"] = unavailable
     return report
 
 
@@ -208,7 +226,8 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path, help="Checkout of the pinned public CAD repository")
     parser.add_argument("--manifest", type=Path, default=ROOT / "tests/real-world/pilot.json")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--fetch-osf", action="store_true", help="Fetch missing versioned OSF assets")
+    parser.add_argument("--fetch-public", "--fetch-osf", action="store_true",
+                        help="Fetch missing revision-pinned public CAD assets")
     scoring = parser.add_mutually_exclusive_group()
     scoring.add_argument("--require-target", action="store_true", help="Fail if the frozen cohort falls below its target")
     scoring.add_argument("--check-extended", action="store_true",
@@ -222,7 +241,7 @@ if __name__ == "__main__":
     if required_cases and not args.check_extended:
         parser.error("--require-extended-case and --require-typed-case require --check-extended")
     try:
-        report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_osf,
+        report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_public,
                         extended=args.check_extended, typed_cases=args.require_typed_case)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     except (OSError, KeyError, ValueError) as error:

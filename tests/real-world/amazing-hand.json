@@ -1,0 +1,108 @@
+{
+  "stage": "cohort-source",
+  "source": {
+    "repository": "https://github.com/MX-LZX/Amazing-Hand-Reforged",
+    "revision": "6354c5f87da7406669ee004734cb88bf3ae054eb",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "license_sha256": "670fe3b96b31b942cfcec0141acfd3d9b3632c4a114161f38f1ab4e1161a0401",
+    "authors": "MX-LZX, Amazing Hand Reforged",
+    "upstream_author": "Pollen Robotics",
+    "upstream_mechanical_license": "CC-BY-4.0",
+    "upstream_license_evidence": "https://github.com/pollen-robotics/AmazingHand/blob/3e8241074df3436a3044ced4881e3bb2133aa725/README.md",
+    "pairing_evidence": "https://github.com/MX-LZX/Amazing-Hand-Reforged/blob/6354c5f87da7406669ee004734cb88bf3ae054eb/README.md",
+    "license_notice_name": "MX-LZY"
+  },
+  "pairs": [
+    {
+      "id": "Amazing_Hand_Actuation_arm",
+      "native_solidworks_year": 2020,
+      "native_save_code": 13000,
+      "step_exporter": "SolidWorks 2020",
+      "native": {
+        "path": "amazing-hand/Actuation arm.SLDPRT",
+        "sha256": "bb168a5b7b395b647d260dad76170b8a75235080d4c92fd7667416747c2553a5",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/Actuation%20arm.SLDPRT",
+        "source_path": "1.Hardware/EN/Single finger/Actuation arm.SLDPRT"
+      },
+      "step": {
+        "path": "amazing-hand/Actuation arm.step",
+        "sha256": "c8dd496731d7e15c94977ca7dc393e0e6c8378872546fc77feaba19f1ddd53db",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/STEP/Actuation%20arm.step",
+        "source_path": "1.Hardware/EN/Single finger/STEP/Actuation arm.step"
+      }
+    },
+    {
+      "id": "Amazing_Hand_Finger_link",
+      "native_solidworks_year": 2020,
+      "native_save_code": 13000,
+      "step_exporter": "SolidWorks 2020",
+      "native": {
+        "path": "amazing-hand/Finger link.SLDPRT",
+        "sha256": "83830695df2abbac274ea6d9a9165fa95ca7945a575d97cfb2298c95f37add59",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/Finger%20link.SLDPRT",
+        "source_path": "1.Hardware/EN/Single finger/Finger link.SLDPRT"
+      },
+      "step": {
+        "path": "amazing-hand/Finger link.step",
+        "sha256": "7354d6016443517c3af183e5d5cd7f757b38d556be6dc426089455aad6eca05d",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/STEP/Finger%20link.step",
+        "source_path": "1.Hardware/EN/Single finger/STEP/Finger link.step"
+      }
+    },
+    {
+      "id": "Amazing_Hand_Fingertip",
+      "native_solidworks_year": 2020,
+      "native_save_code": 13000,
+      "step_exporter": "SolidWorks 2020",
+      "native": {
+        "path": "amazing-hand/Fingertip.SLDPRT",
+        "sha256": "18184ef53b12c6b738ced6d81941a47ac67e5347e6ca618bd97267ca2aadd450",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/Fingertip.SLDPRT",
+        "source_path": "1.Hardware/EN/Single finger/Fingertip.SLDPRT"
+      },
+      "step": {
+        "path": "amazing-hand/Fingertip.step",
+        "sha256": "e2491b98340e5a21800af257f00aeaf0619aa5f08c684ec81d459daf9689fffa",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/STEP/Fingertip.step",
+        "source_path": "1.Hardware/EN/Single finger/STEP/Fingertip.step"
+      }
+    },
+    {
+      "id": "Amazing_Hand_Mounting_base",
+      "native_solidworks_year": 2020,
+      "native_save_code": 13000,
+      "step_exporter": "SolidWorks 2020",
+      "native": {
+        "path": "amazing-hand/Mounting base.SLDPRT",
+        "sha256": "85fc55580ad2d8b4d96e3621d1f3b0a0c6d15d10e0c4c841e63cd836ebb97724",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/Mounting%20base.SLDPRT",
+        "source_path": "1.Hardware/EN/Single finger/Mounting base.SLDPRT"
+      },
+      "step": {
+        "path": "amazing-hand/Mounting base.step",
+        "sha256": "22be403de86e5b233691e39ce1b2b240948bd90c479f84bf05e0a14d4835251d",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/STEP/Mounting%20base.step",
+        "source_path": "1.Hardware/EN/Single finger/STEP/Mounting base.step"
+      }
+    },
+    {
+      "id": "Amazing_Hand_Rotary_joint",
+      "native_solidworks_year": 2020,
+      "native_save_code": 13000,
+      "step_exporter": "SolidWorks 2020",
+      "native": {
+        "path": "amazing-hand/Rotary joint.SLDPRT",
+        "sha256": "7ffeba49e702a24f0f0c825db3d3fd604ad462eb84094c110c3e655e4a94bd3d",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/Rotary%20joint.SLDPRT",
+        "source_path": "1.Hardware/EN/Single finger/Rotary joint.SLDPRT"
+      },
+      "step": {
+        "path": "amazing-hand/Rotary joint.step",
+        "sha256": "e3a45ed45eb4df9ed9fe7eab75fc601fe1c24217827fec2e021fb21bbf3addb3",
+        "url": "https://raw.githubusercontent.com/MX-LZX/Amazing-Hand-Reforged/6354c5f87da7406669ee004734cb88bf3ae054eb/1.Hardware/EN/Single%20finger/STEP/Rotary%20joint.step",
+        "source_path": "1.Hardware/EN/Single finger/STEP/Rotary joint.step"
+      }
+    }
+  ]
+}

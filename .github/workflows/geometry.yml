@@ -204,3 +204,16 @@ jobs:
           name: real-world-extended
           path: real-world-extended.json
           if-no-files-found: error
+      - name: Score the 24-pair public CAD baseline
+        run: |
+          python scripts/verify_real_world.py real-world-corpus \
+            --manifest tests/real-world/cohort-24.json --fetch-public --check-extended \
+            --require-extended-case SpoolBig --require-typed-case plate_corner_holder \
+            --output real-world-24-baseline.json
+      - name: Retain all 24 public CAD results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-world-24-baseline
+          path: real-world-24-baseline.json
+          if-no-files-found: error
