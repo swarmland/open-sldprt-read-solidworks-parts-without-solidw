@@ -18,7 +18,8 @@ class CorpusSummaryTest(unittest.TestCase):
                     "brep_topology": {"isomorphic": True},
                     "export_schema": {"entities_checked": 170},
                     "shell_topology": {"passed": True},
-                    "surface_distance": {"max_percent_of_reference_diagonal": 0},
+                    "surface_distance": {"max_percent_of_reference_diagonal": 0,
+                                         "limit_percent_of_reference_diagonal": 0.01},
                     "export": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
                     "reference": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
                 },
@@ -44,6 +45,12 @@ class CorpusSummaryTest(unittest.TestCase):
         self.assertIn("Matching STEP surface and curve types: 24/24", summary)
         self.assertIn("Largest absolute relative surface area delta: 0.125%", summary)
         self.assertIn("Largest sampled symmetric Hausdorff distance: 0.004%", summary)
+        self.assertIn("(limit 0.01%)", summary)
+
+    def test_mixed_distance_limits_fail(self):
+        self.report["cases"][0]["result"]["surface_distance"]["limit_percent_of_reference_diagonal"] = 0.1
+        with self.assertRaisesRegex(ValueError, "inconsistent surface-distance limits"):
+            summarize(self.report, "SW2022")
 
     def test_missing_area_measurement_fails(self):
         self.report["cases"][0]["result"].pop("surface_area_delta_percent")

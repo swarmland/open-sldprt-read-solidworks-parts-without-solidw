@@ -10,7 +10,7 @@ PAIR_VERIFIER = Path(__file__).resolve().with_name("verify_pair.py")
 
 def verify_directory(root, *, check_surface_area=False, check_vertices=False, check_surface_distance=False,
                      check_shells=False, check_export_schema=False, check_topology=False, check_units=False,
-                     check_geometry_types=False):
+                     check_geometry_types=False, surface_distance_limit_percent=None):
     cases = []
     totals = {"match": 0, "mismatch": 0, "error": 0}
     try:
@@ -35,6 +35,8 @@ def verify_directory(root, *, check_surface_area=False, check_vertices=False, ch
         options.append("--check-units")
     if check_geometry_types:
         options.append("--check-geometry-types")
+    if surface_distance_limit_percent is not None:
+        options.append(f"--surface-distance-limit-percent={surface_distance_limit_percent}")
     for folder in folders:
         run = subprocess.run(
             [sys.executable, PAIR_VERIFIER, *options, folder / "model.SLDPRT", folder / "model.step"],
@@ -68,11 +70,14 @@ if __name__ == "__main__":
     parser.add_argument("--check-units", action="store_true", help="Require the same effective STEP unit scales")
     parser.add_argument("--check-geometry-types", action="store_true",
                         help="Require matching surface and curve types in the STEP B-rep correspondence")
+    parser.add_argument("--surface-distance-limit-percent", type=float,
+                        help="Enable a sampled symmetric Hausdorff limit as a percentage of each reference diagonal")
     args = parser.parse_args()
     status, report = verify_directory(args.root, check_surface_area=args.check_surface_area,
                                       check_vertices=args.check_vertices, check_surface_distance=args.check_surface_distance,
                                       check_shells=args.check_shells, check_export_schema=args.check_export_schema,
                                       check_topology=args.check_topology, check_units=args.check_units,
-                                      check_geometry_types=args.check_geometry_types)
+                                      check_geometry_types=args.check_geometry_types,
+                                      surface_distance_limit_percent=args.surface_distance_limit_percent)
     print(json.dumps(report, indent=2))
     sys.exit(status)

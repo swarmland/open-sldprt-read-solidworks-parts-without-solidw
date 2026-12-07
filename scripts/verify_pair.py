@@ -31,13 +31,13 @@ if __package__:
     from .shell_checks import compare_shells
     from .step_schema import validate_export_envelope, validate_export_model
     from .step_units import read_units
-    from .surface_distance import compare_boundaries
+    from .surface_distance import SURFACE_DISTANCE_TOL_PERCENT, compare_boundaries
     from .topology_graph import compare_geometry_types, compare_topology, curve_type, surface_type
 else:
     from shell_checks import compare_shells
     from step_schema import validate_export_envelope, validate_export_model
     from step_units import read_units
-    from surface_distance import compare_boundaries
+    from surface_distance import SURFACE_DISTANCE_TOL_PERCENT, compare_boundaries
     from topology_graph import compare_geometry_types, compare_topology, curve_type, surface_type
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -248,7 +248,8 @@ def material_probes(shapes, coordinates):
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
             probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
-            check_export_schema=False, check_topology=False, check_units=False, check_geometry_types=False):
+            check_export_schema=False, check_topology=False, check_units=False, check_geometry_types=False,
+            surface_distance_limit_percent=None):
     schema = None
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
@@ -318,8 +319,9 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         report["geometry_types"] = compare_geometry_types(actual_shape, expected_shape)
         geometry_types_match = report["geometry_types"]["isomorphic"]
     distance_matches = True
-    if check_surface_distance:
-        distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"])
+    if check_surface_distance or surface_distance_limit_percent is not None:
+        limit = SURFACE_DISTANCE_TOL_PERCENT if surface_distance_limit_percent is None else surface_distance_limit_percent
+        distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"], limit_percent=limit)
         report["surface_distance"] = distance
         distance_matches = distance["max_mm"] <= distance["limit_mm"]
     if allow_reference_wireframe:
@@ -376,6 +378,8 @@ if __name__ == "__main__":
     parser.add_argument("--check-units", action="store_true", help="Require the same effective STEP unit scales")
     parser.add_argument("--check-geometry-types", action="store_true",
                         help="Require matching surface and curve types in the STEP B-rep correspondence")
+    parser.add_argument("--surface-distance-limit-percent", type=float,
+                        help="Enable a sampled symmetric Hausdorff limit as a percentage of the reference diagonal")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -388,7 +392,8 @@ if __name__ == "__main__":
                              check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
                              check_surface_distance=args.check_surface_distance, check_shells=args.check_shells,
                              check_export_schema=args.check_export_schema, check_topology=args.check_topology,
-                             check_units=args.check_units, check_geometry_types=args.check_geometry_types)
+                             check_units=args.check_units, check_geometry_types=args.check_geometry_types,
+                             surface_distance_limit_percent=args.surface_distance_limit_percent)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:

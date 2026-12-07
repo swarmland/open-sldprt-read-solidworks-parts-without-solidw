@@ -7,7 +7,7 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeSphere
 from OCP.gp import gp_Pnt
 
 from scripts.surface_distance import compare_boundaries
-from scripts.verify_pair import compare, properties
+from scripts.verify_pair import compare as compare_pair, properties
 from test_verify_pair import FIXTURES, verify
 
 
@@ -52,13 +52,32 @@ class SurfaceDistanceTest(unittest.TestCase):
         self.assertEqual(report["limit_percent_of_reference_diagonal"], 0.1)
         self.assertEqual(measured, default)
 
+    def test_explicit_limit_alone_enables_the_check_and_sets_mesh_deflection(self):
+        cube = FIXTURES / "sw2022-cube/model.SLDPRT"
+        status, result = verify(cube, cube.with_suffix(".step"), "--surface-distance-limit-percent", "0.01")
+        self.assertEqual(status, 0, result)
+        distance = result["surface_distance"]
+        self.assertEqual(distance["limit_percent_of_reference_diagonal"], 0.01)
+        self.assertEqual(distance["limit_mm"], distance["reference_diagonal_mm"] * 0.0001)
+        self.assertEqual(distance["mesh_deflection_mm"], distance["limit_mm"] / 4)
+
+    def test_invalid_explicit_limits_are_processing_errors(self):
+        cube = FIXTURES / "sw2022-cube/model.SLDPRT"
+        for value in ("0", "-1", "nan", "inf", "5e-324"):
+            with self.subTest(value=value):
+                status, result = verify(cube, cube.with_suffix(".step"), "--surface-distance-limit-percent", value)
+                self.assertEqual(status, 2, result)
+                self.assertIn("limit", result["error"])
+
     def test_surface_distance_alone_enforces_the_inclusive_limit(self):
         cube = FIXTURES / "sw2022-cube/model.SLDPRT"
-        limit = math.sqrt(3) * 20 * 0.001
-        for result, expected in ((limit, True), (math.nextafter(limit, math.inf), False)):
-            with self.subTest(result=result):
-                with patch("scripts.verify_pair.compare_boundaries",
-                           return_value={"max_mm": result, "limit_mm": limit}):
-                    report = compare(cube, cube.with_suffix(".step"), check_surface_distance=True)
-                self.assertEqual(report["passed"], expected)
-                self.assertEqual(report["export"]["counts"], report["reference"]["counts"])
+        for percent in (0.1, 0.01):
+            limit = math.sqrt(3) * 20 * (percent / 100)
+            for result, expected in ((limit, True), (math.nextafter(limit, math.inf), False)):
+                with self.subTest(percent=percent, result=result):
+                    with patch("scripts.verify_pair.compare_boundaries",
+                               return_value={"max_mm": result, "limit_mm": limit}) as compare:
+                        report = compare_pair(cube, cube.with_suffix(".step"), surface_distance_limit_percent=percent)
+                    self.assertEqual(compare.call_args.kwargs["limit_percent"], percent)
+                    self.assertEqual(report["passed"], expected)
+                    self.assertEqual(report["export"]["counts"], report["reference"]["counts"])
