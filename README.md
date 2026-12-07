@@ -24,7 +24,7 @@ The native geometry reader and STEP writer come from the pinned Apache-2.0 depen
 
 Run `npm test` for the byte-input API and follow the [fixture instructions](tests/fixtures/sw2022-cube/README.md) to verify the exported solid against the SolidWorks STEP reference.
 
-Run `npm run --silent benchmark` after `npm ci` to benchmark the largest paired native fixture. The JSON report identifies the input by size and SHA-256. Each of three fresh Node processes times only the conversion and reports its whole-process peak resident memory in KiB. Use the reported Node version and operating system when comparing runs. This command needs only the converter's runtime dependencies.
+Run `npm run --silent benchmark` after `npm ci` to benchmark the largest paired native fixture. The JSON report identifies the input by size and SHA-256. Each of three fresh Node processes times only the conversion and reports its whole-process peak resident memory in KiB. Use the reported Node version and operating system when comparing runs. This command needs only the converter's runtime dependencies. Each hosted release job runs the same benchmark over its complete pinned corpus. Download the workflow artifacts named `benchmark-SW2011` and `benchmark-SW2022` for the input identity and all three timing and memory samples.
 
 ## Compare a native part with its STEP reference
 
