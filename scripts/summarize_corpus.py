@@ -70,6 +70,10 @@ def summarize(report, release):
     topology_matches = sum(result["brep_topology"]["isomorphic"] for result in results)
     unit_matches = sum(result["unit_comparison"]["passed"] for result in results)
     type_matches = sum(result["geometry_types"]["isomorphic"] for result in results)
+    limits = {result["surface_distance"]["limit_percent_of_reference_diagonal"] for result in results}
+    if len(limits) != 1:
+        raise ValueError(f"{release} report used inconsistent surface-distance limits")
+    limit, = limits
     total = len(expected)
     return "\n".join((
         f"### {release} STEP comparison",
@@ -86,7 +90,7 @@ def summarize(report, release):
         f"- Matching STEP unit scales: {unit_matches}/{total}",
         f"- Matching STEP surface and curve types: {type_matches}/{total}",
         f"- Largest absolute relative surface area delta: {max(area_deltas):.6g}%",
-        f"- Largest sampled symmetric Hausdorff distance: {max(distances):.6g}% of reference diagonal",
+        f"- Largest sampled symmetric Hausdorff distance: {max(distances):.6g}% of reference diagonal (limit {limit:g}%)",
     ))
 
 

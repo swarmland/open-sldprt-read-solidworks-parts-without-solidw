@@ -18,7 +18,7 @@ from OCP.gp import gp_Pnt2d
 
 
 SURFACE_DISTANCE_TOL_PERCENT = 0.1
-MESH_DEFLECTION_PERCENT = 0.025
+MESH_DEFLECTION_FRACTION = 0.25
 MESH_ANGLE_RAD = 0.2
 
 
@@ -76,17 +76,21 @@ def directed_distance(points, target_boundary):
     return maximum
 
 
-def compare_boundaries(exported, reference, reference_bounds):
+def compare_boundaries(exported, reference, reference_bounds, *, limit_percent=SURFACE_DISTANCE_TOL_PERCENT):
+    if not math.isfinite(limit_percent) or limit_percent <= 0:
+        raise ValueError("Expected a finite, positive surface-distance limit percentage")
     diagonal = math.dist(reference_bounds[:3], reference_bounds[3:])
     if not math.isfinite(diagonal) or diagonal <= 0:
         raise ValueError("Expected a finite, positive reference bounding-box diagonal")
-    deflection = diagonal * (MESH_DEFLECTION_PERCENT / 100)
+    limit = diagonal * (limit_percent / 100)
+    deflection = limit * MESH_DEFLECTION_FRACTION
+    if not math.isfinite(limit) or deflection <= 0:
+        raise ValueError("Surface-distance limit is outside the measurable range")
     export_points, export_boundary = sample_boundary(exported, deflection)
     reference_points, reference_boundary = sample_boundary(reference, deflection)
     export_distance = directed_distance(export_points, reference_boundary)
     reference_distance = directed_distance(reference_points, export_boundary)
     maximum = max(export_distance, reference_distance)
-    limit = diagonal * (SURFACE_DISTANCE_TOL_PERCENT / 100)
     return {
         "method": "sampled_symmetric_hausdorff",
         "export_to_reference_mm": export_distance,
@@ -95,7 +99,7 @@ def compare_boundaries(exported, reference, reference_bounds):
         "max_percent_of_reference_diagonal": 100 * (maximum / diagonal),
         "reference_diagonal_mm": diagonal,
         "limit_mm": limit,
-        "limit_percent_of_reference_diagonal": SURFACE_DISTANCE_TOL_PERCENT,
+        "limit_percent_of_reference_diagonal": limit_percent,
         "export_samples": len(export_points),
         "reference_samples": len(reference_points),
         "mesh_deflection_mm": deflection,
