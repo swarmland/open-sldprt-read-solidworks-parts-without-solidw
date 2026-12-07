@@ -151,6 +151,20 @@ def load_manifest(path):
     return {**manifest, "pairs": cases, "sources": [part["source"] for part in parts]}
 
 
+def passes_extended_target(report, expected=None):
+    target = report.get("extended_target")
+    if not target or report.get("unavailable_sources", 0):
+        return False
+    limit = report.get("extended_checks", {}).get("surface_distance_limit_percent")
+    required = target["matches"]
+    if expected is not None and required != expected:
+        return False
+    rows = report["cases"]
+    return (limit == target["surface_distance_limit_percent"]
+            and len(rows) == report["total"] == required
+            and all(row["engines"]["project"]["topology_distance_passed"] for row in rows))
+
+
 def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
     cases = []
     seen = set()
@@ -212,6 +226,8 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
             engine: sum(case["engines"][engine]["topology_distance_passed"] for case in cases)
             for engine in ENGINES
         }
+        if "extended_target" in manifest:
+            report["extended_target_passed"] = passes_extended_target(report)
     elif "target" in manifest:
         recoveries = [
             case["fixture"] for case in cases
@@ -244,10 +260,14 @@ if __name__ == "__main__":
                         help="Require exact topology, closed shells and sampled distance for this extended case")
     parser.add_argument("--require-typed-case", action="append", default=[], metavar="ID",
                         help="Also require exact geometry classes for this extended case")
+    parser.add_argument("--require-extended-target", type=int, metavar="PAIRS",
+                        help="Require this many frozen pairs to meet the manifest's exact topology and distance target")
     args = parser.parse_args()
     required_cases = set(args.require_extended_case) | set(args.require_typed_case)
-    if required_cases and not args.check_extended:
-        parser.error("--require-extended-case and --require-typed-case require --check-extended")
+    if args.require_extended_target is not None and args.require_extended_target < 1:
+        parser.error("--require-extended-target requires a positive pair count")
+    if (required_cases or args.require_extended_target is not None) and not args.check_extended:
+        parser.error("Extended case and target gates require --check-extended")
     try:
         report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_public,
                         extended=args.check_extended, typed_cases=args.require_typed_case)
@@ -263,3 +283,7 @@ if __name__ == "__main__":
         failed = sorted(required_cases - passed)
         if failed:
             parser.exit(1, f"Extended topology or distance failed: {', '.join(failed)}\n")
+    required = args.require_extended_target
+    if required is not None and not passes_extended_target(report, expected=required):
+        matches = report["topology_distance_matches"]["project"]
+        parser.exit(1, f"Extended cohort target failed: {matches}/{report['total']} cases passed, {required} required.\n")
