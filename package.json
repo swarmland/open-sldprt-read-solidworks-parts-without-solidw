@@ -24,6 +24,7 @@
     "native-record-reader.js",
     "native-intersection-rings.js",
     "native-ruled-sweep.js",
+    "native-bounded-patches.js",
     "torus-intersection-export.js",
     "native-primary-section.js",
     "periodic-ring-export.js",

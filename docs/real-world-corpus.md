@@ -87,3 +87,9 @@ The [24-pair manifest](../tests/real-world/cohort-24.json) keeps the original tw
 - Six additional multi-feature sheet-press parts use SolidWorks 2021 and 2022. Both formats come from the authors' Table 2 under GPL 3.0. The six pairs pin the archive versions and hashes for their original publication. [Scientific sheet press design files](https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/#tbl2)
 
 The `real-world-24-baseline` artifact reports every case and its independent exporter outcomes. The new denominator has a target of 24 exact topology and distance matches. The baseline publishes the measured count while decoder work continues. Run the extended command with `--manifest tests/real-world/cohort-24.json --fetch-public`. All source CAD assets retain their original licenses in their external archives.
+
+### Bounded 2023 cylinder and torus patches
+
+The optional decoder handles opposing bounded analytic patches in the SolidWorks 2023 native layout. Raw shell body pointers distinguish faces whose display IDs repeat across different solids. The decoder verifies the cylinder and torus frames, the opposing trim arcs and their oriented chart bounds. It retains the bounded negative-radial side as one face while the other analytic patches use the normal splitter.
+
+The resulting print-validation model matches across all five published solids. The affected body now matches 38 faces, 92 edges and 56 vertices. Its independently measured volume and both directed material differences satisfy the original strict tolerances. The 24-pair baseline enforces this geometry recovery as well as the repaired SPROUT cases.
