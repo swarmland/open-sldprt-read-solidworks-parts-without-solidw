@@ -26,7 +26,7 @@ def curve_type(edge):
     return BRepAdaptor_Curve(edge).GetType().name.removeprefix("GeomAbs_")
 
 
-def boundary_graph(shape, *, geometry_types=False):
+def boundary_graph(shape, *, geometry_types=False, vertex_locations=None):
     labels = []
     links = []
     entity_indices = {}
@@ -48,6 +48,9 @@ def boundary_graph(shape, *, geometry_types=False):
         created = key not in nodes
         if created:
             nodes[key] = node(label)
+            if label == "vertex" and vertex_locations is not None:
+                point = BRep_Tool.Pnt_s(TopoDS.Vertex_s(shape))
+                vertex_locations[nodes[key]] = tuple(round(value * 1e6) for value in point.Coord())
         return nodes[key], created
 
     body_node = node("solid")
@@ -173,10 +176,26 @@ def isomorphic(left, right):
 
 
 def compare_topology(exported, reference):
-    actual = boundary_graph(exported)
-    expected = boundary_graph(reference)
+    def graph_with_vertex_locations(shape):
+        locations = {}
+        return boundary_graph(shape, vertex_locations=locations), locations
+
+    def anchored(graph, locations):
+        labels, links = graph
+        distinct = labels.copy()
+        for index, coordinate in locations.items():
+            distinct[index] = f"vertex:{coordinate}"
+        return distinct, links
+
+    actual, actual_vertices = graph_with_vertex_locations(exported)
+    expected, expected_vertices = graph_with_vertex_locations(reference)
+    # A position-constrained bijection is also an ordinary graph bijection.
+    # If the anchors do not resolve it, run the unrestricted exact search.
+    matched = bool(actual_vertices) and isomorphic(
+        anchored(actual, actual_vertices), anchored(expected, expected_vertices),
+    )
     return {
-        "isomorphic": isomorphic(actual, expected),
+        "isomorphic": matched or isomorphic(actual, expected),
         "export_node_counts": dict(sorted(Counter(actual[0]).items())),
         "reference_node_counts": dict(sorted(Counter(expected[0]).items())),
     }
