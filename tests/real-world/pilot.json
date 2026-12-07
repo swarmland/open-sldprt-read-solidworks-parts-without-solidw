@@ -1,0 +1,82 @@
+{
+  "stage": "pilot",
+  "source": {
+    "repository": "https://github.com/SPROUT-MITLL/sprout",
+    "revision": "d9400fdcc08cf8ea81f35502ba69d7c70e9cf2d0",
+    "pairing_commit": "411213421c89c6009417857dafe6c1f749811a48",
+    "license": "MIT",
+    "license_path": "LICENSE"
+  },
+  "pairs": [
+    {
+      "id": "BearingPlateLarge",
+      "native_solidworks_year": 2024,
+      "native_save_code": 17000,
+      "step_exporter": "SolidWorks 2026",
+      "native": {
+        "path": "SPROUT_Design/CAD/Solidworks/sprout_base/BearingPlateLarge.SLDPRT",
+        "sha256": "a7a1c24c9747d37e4acf471c71e4f45b85cd025a22bd1dd94ce1376109715150"
+      },
+      "step": {
+        "path": "SPROUT_Design/CAD/STEP/BearingPlateLarge.STEP",
+        "sha256": "82dcfc5e9d5a90a69ef505f20417e3343f281c150aa74389207c45f8faef3eed"
+      }
+    },
+    {
+      "id": "MotorPlateLarge",
+      "native_solidworks_year": 2024,
+      "native_save_code": 17000,
+      "step_exporter": "SolidWorks 2026",
+      "native": {
+        "path": "SPROUT_Design/CAD/Solidworks/sprout_base/MotorPlateLarge.SLDPRT",
+        "sha256": "05b7b883b85c3d014e769360456a82913bf36461c20b2072c4c0d0153b40faf9"
+      },
+      "step": {
+        "path": "SPROUT_Design/CAD/STEP/MotorPlateLarge.STEP",
+        "sha256": "b3bee5046b759256d7d063c2e57e7d1d722c2c3c8844797ca8056af6cbeb9022"
+      }
+    },
+    {
+      "id": "SpoolBig",
+      "native_solidworks_year": 2024,
+      "native_save_code": 17000,
+      "step_exporter": "SolidWorks 2026",
+      "native": {
+        "path": "SPROUT_Design/CAD/Solidworks/sprout_base/SpoolBig.SLDPRT",
+        "sha256": "141c11eae12a2cf528a1febcb7e80b164152d1e005ca79e41a74511e2e63232e"
+      },
+      "step": {
+        "path": "SPROUT_Design/CAD/STEP/SpoolBig.STEP",
+        "sha256": "8f439efedec59b7279264e7a94fa7707c80b395635bfba9038a48339f49f25f1"
+      }
+    },
+    {
+      "id": "SpoolGuideLarge",
+      "native_solidworks_year": 2024,
+      "native_save_code": 17000,
+      "step_exporter": "SolidWorks 2026",
+      "native": {
+        "path": "SPROUT_Design/CAD/Solidworks/sprout_base/SpoolGuideLarge.SLDPRT",
+        "sha256": "3b862628bb6fd4df9c6374760bc990d03e9da4ade2280baf0c5e6469d74f5ba7"
+      },
+      "step": {
+        "path": "SPROUT_Design/CAD/STEP/SpoolGuideLarge.STEP",
+        "sha256": "5d443cbb32969ed8fefe3affc6480b9a549e273baf77b1a80c8628d9a1465430"
+      }
+    },
+    {
+      "id": "plate_corner_holder",
+      "native_solidworks_year": 2024,
+      "native_save_code": 17000,
+      "step_exporter": "SolidWorks 2026",
+      "native": {
+        "path": "SPROUT_Design/CAD/Solidworks/compute_box/plate_corner_holder.SLDPRT",
+        "sha256": "1dd93d73dc973b7f25b6fac470d406da9a3dafe8ada986d145443901de415ec1"
+      },
+      "step": {
+        "path": "SPROUT_Design/CAD/STEP/plate_corner_holder.STEP",
+        "sha256": "755db33345fdabce2ce972e644cd6cd196adfe8696652ab4c287afe09b9d2c67"
+      }
+    }
+  ]
+}
