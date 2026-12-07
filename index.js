@@ -4,6 +4,7 @@ const { readPeriodicRings } = require("./native-periodic-records");
 const { readIntersectionRings } = require("./native-intersection-rings");
 const { readRuledSweeps } = require("./native-ruled-sweep");
 const { readBoundedSupports } = require("./native-bounded-patches");
+const { nativeTrimReader } = require("./native-trim-records");
 
 function readNativeBrep(part) {
   if (!(part instanceof Uint8Array)) {
@@ -24,6 +25,7 @@ function exportStep(part, options) {
     intersectionRings: readIntersectionRings(part, native),
     ruledSweeps: readRuledSweeps(part, native),
     boundedPatches: readBoundedSupports(part, native),
+    trimCharts: nativeTrimReader(part, native),
   } : {};
   return writeStep(brep.model(native.parsed), options, candidates);
 }

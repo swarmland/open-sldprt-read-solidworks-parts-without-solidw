@@ -12,6 +12,7 @@ const { withPeriodicRings } = require("./periodic-ring-export");
 const { withIntersectionRings } = require("./torus-intersection-export");
 const { withRuledSweeps } = require("./native-ruled-sweep");
 const { withBoundedPatches } = require("./native-bounded-patches");
+const { withAnalyticTrimCharts } = require("./analytic-trim-charts");
 
 function adaptEllipseArcs(model) {
   for (const edge of model.edges.values()) {
@@ -22,7 +23,7 @@ function adaptEllipseArcs(model) {
   }
 }
 
-function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicRings, intersectionRings, ruledSweeps, boundedPatches } = {}) {
+function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicRings, intersectionRings, ruledSweeps, boundedPatches, trimCharts } = {}) {
   if (intersectionRings) {
     const repaired = withIntersectionRings(model, intersectionRings);
     if (repaired) {
@@ -53,6 +54,15 @@ function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicR
       adaptEllipseArcs(repaired.model);
       return step.write(repaired.model, {
         description: `Open SLDPRT retained ${repaired.count} native bounded patches`,
+      });
+    }
+  }
+  if (trimCharts) {
+    const repaired = withAnalyticTrimCharts(model, trimCharts);
+    if (repaired) {
+      return step.write(repaired.model, {
+        description: `Open SLDPRT retained ${repaired.count} native analytic trim charts`,
+        uncertainty: repaired.uncertainty,
       });
     }
   }
