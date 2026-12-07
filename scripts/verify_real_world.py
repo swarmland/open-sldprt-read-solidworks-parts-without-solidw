@@ -25,7 +25,7 @@ ENGINES = {
                  'process.stdout.write(require("sldprt").toSTEP(require("node:fs").readFileSync(0)).text)'],
     "project": ["node", ROOT / "bin/open-sldprt.js", "-"],
 }
-EXTENDED_CHECKS = {"check_topology": True, "surface_distance_limit_percent": 0.05}
+EXTENDED_CHECKS = {"check_topology": True, "check_shells": True, "surface_distance_limit_percent": 0.05}
 
 
 def verified_asset(source, asset, *, fetch=False):
@@ -57,11 +57,15 @@ def verified_asset(source, asset, *, fetch=False):
     return path
 
 
-def native_periodic_face_count(exported):
+def native_decode_evidence(exported):
     with exported.open("rb") as step:
         header = step.read(512).split(b"ENDSEC;", 1)[0]
-    decoded = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native periodic faces'\),", header)
-    return int(decoded[1]) if decoded else 0
+    faces = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native periodic faces'\),", header)
+    rings = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native torus-cylinder intersection rings'\),", header)
+    evidence = {"native_periodic_faces": int(faces[1]) if faces else 0}
+    if rings:
+        evidence["native_intersection_rings"] = int(rings[1])
+    return evidence
 
 
 def measure(engine, native, reference, *, multi_solid=False, native_periodic=False, extended=False):
@@ -75,7 +79,7 @@ def measure(engine, native, reference, *, multi_solid=False, native_periodic=Fal
                                     text=True, cwd=ROOT)
         if export.returncode:
             return {"status": "export-error", "exit_code": export.returncode, "error": export.stderr.strip()}
-        evidence = {"native_periodic_faces": native_periodic_face_count(exported)} if native_periodic else {}
+        evidence = native_decode_evidence(exported) if native_periodic else {}
         try:
             compare = compare_multiple_steps if multi_solid else compare_steps
             result = compare(exported, reference, **(EXTENDED_CHECKS if extended else {}))
@@ -84,6 +88,23 @@ def measure(engine, native, reference, *, multi_solid=False, native_periodic=Fal
         if "error" in result:
             return {**evidence, "status": "comparison-error", "comparison": result}
         return {**evidence, "status": "match" if result["passed"] else "mismatch", "comparison": result}
+
+
+def passes_topology_and_distance(result):
+    if "error" in result:
+        return False
+    if result.get("scope") == "multi-solid":
+        if result["unmatched_export"] or result["unmatched_reference"]:
+            return False
+        bodies = [row["comparison"] for row in result.get("extended_comparisons", [])]
+    else:
+        bodies = [result]
+    return bool(bodies) and all(
+        body.get("brep_topology", {}).get("isomorphic")
+        and body.get("shell_topology", {}).get("passed")
+        and body["surface_distance"]["max_mm"] <= body["surface_distance"]["limit_mm"]
+        for body in bodies
+    )
 
 
 def load_manifest(path):
@@ -125,6 +146,9 @@ def verify(source, manifest, *, fetch=False, extended=False):
                                 native_periodic=frozen and engine == "project", extended=extended)
                 for engine in ENGINES
             }
+        if extended:
+            for result in results.values():
+                result["topology_distance_passed"] = passes_topology_and_distance(result.get("comparison", {}))
         cases.append({
             "fixture": identifier,
             "native_solidworks_year": case["native_solidworks_year"],
@@ -150,6 +174,10 @@ def verify(source, manifest, *, fetch=False, extended=False):
         if "sources" in manifest:
             report["unavailable_sources"] = unavailable
         report["extended_checks"] = EXTENDED_CHECKS
+        report["topology_distance_matches"] = {
+            engine: sum(case["engines"][engine]["topology_distance_passed"] for case in cases)
+            for engine in ENGINES
+        }
     elif "sources" in manifest:
         recoveries = [
             case["fixture"] for case in cases
@@ -175,7 +203,11 @@ if __name__ == "__main__":
     scoring.add_argument("--require-target", action="store_true", help="Fail if the frozen cohort falls below its target")
     scoring.add_argument("--check-extended", action="store_true",
                          help="Report exact B-Rep topology and 0.05%% sampled boundary distance")
+    parser.add_argument("--require-extended-case", action="append", default=[], metavar="ID",
+                        help="Require exact topology, closed shells and sampled distance for this extended case")
     args = parser.parse_args()
+    if args.require_extended_case and not args.check_extended:
+        parser.error("--require-extended-case requires --check-extended")
     try:
         report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_osf,
                         extended=args.check_extended)
@@ -186,3 +218,8 @@ if __name__ == "__main__":
         parser.exit(2, "Some frozen CAD assets could not be verified. See the retained report.\n")
     if args.require_target and not report.get("milestone_passed"):
         parser.exit(1, "The frozen cohort falls below its target. See the retained report.\n")
+    if args.require_extended_case:
+        passed = {case["fixture"] for case in report["cases"] if case["engines"]["project"]["topology_distance_passed"]}
+        failed = sorted(set(args.require_extended_case) - passed)
+        if failed:
+            parser.exit(1, f"Extended topology or distance failed: {', '.join(failed)}\n")

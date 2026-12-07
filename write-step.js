@@ -9,6 +9,7 @@ const { cubicEllipseArc } = require("./ellipse-arc");
 const { splitKeepingBoundedCylinders } = require("./bounded-cylinders");
 
 const { withPeriodicRings } = require("./periodic-ring-export");
+const { withIntersectionRings } = require("./torus-intersection-export");
 
 function adaptEllipseArcs(model) {
   for (const edge of model.edges.values()) {
@@ -19,12 +20,21 @@ function adaptEllipseArcs(model) {
   }
 }
 
-function writeStep(model, { preserveTrimmedCylinders = false } = {}, candidates = null) {
-  if (candidates) {
-    const periodic = withPeriodicRings(model, candidates);
+function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicRings, intersectionRings } = {}) {
+  if (intersectionRings) {
+    const repaired = withIntersectionRings(model, intersectionRings);
+    if (repaired) {
+      adaptEllipseArcs(repaired);
+      return step.write(repaired, {
+        description: `Open SLDPRT decoded ${intersectionRings.size} native torus-cylinder intersection rings`,
+      });
+    }
+  }
+  if (periodicRings) {
+    const periodic = withPeriodicRings(model, periodicRings);
     if (periodic) {
       adaptEllipseArcs(periodic);
-      return step.write(periodic, { description: `Open SLDPRT decoded ${candidates.size} native periodic faces` });
+      return step.write(periodic, { description: `Open SLDPRT decoded ${periodicRings.size} native periodic faces` });
     }
   }
   const [face] = model.faces;
