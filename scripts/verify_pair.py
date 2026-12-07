@@ -32,10 +32,12 @@ if __package__:
     from .shell_checks import compare_shells
     from .step_schema import validate_export_envelope, validate_export_model
     from .surface_distance import compare_boundaries
+    from .topology_graph import compare_topology
 else:
     from shell_checks import compare_shells
     from step_schema import validate_export_envelope, validate_export_model
     from surface_distance import compare_boundaries
+    from topology_graph import compare_topology
 
 ROOT = Path(__file__).resolve().parents[1]
 LENGTH_TOL_MM = 1e-6
@@ -246,7 +248,7 @@ def material_probes(shapes, coordinates):
 
 def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
             probes=(), check_surface_area=False, check_vertices=False, check_surface_distance=False, check_shells=False,
-            check_export_schema=False):
+            check_export_schema=False, check_topology=False):
     schema = None
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
@@ -300,6 +302,10 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
     if check_shells:
         report["shell_topology"] = compare_shells(actual_shape, expected_shape)
         shells_match = report["shell_topology"]["passed"]
+    topology_matches = True
+    if check_topology:
+        report["brep_topology"] = compare_topology(actual_shape, expected_shape)
+        topology_matches = report["brep_topology"]["isomorphic"]
     distance_matches = True
     if check_surface_distance:
         distance = compare_boundaries(actual_shape, expected_shape, expected["bounds_mm"])
@@ -330,6 +336,7 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
             and area_matches
             and distance_matches
             and shells_match
+            and topology_matches
         )
     return report
 
@@ -352,6 +359,7 @@ if __name__ == "__main__":
     parser.add_argument("--check-shells", action="store_true", help="Require matching closed oriented STEP shells")
     parser.add_argument("--check-export-schema", action="store_true",
                         help="Check the generated AP214 STEP header and model diagnostics before transfer")
+    parser.add_argument("--check-topology", action="store_true", help="Require an exact typed STEP B-rep incidence match")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -363,7 +371,7 @@ if __name__ == "__main__":
                              preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
                              check_surface_area=args.check_surface_area, check_vertices=args.check_vertices,
                              check_surface_distance=args.check_surface_distance, check_shells=args.check_shells,
-                             check_export_schema=args.check_export_schema)
+                             check_export_schema=args.check_export_schema, check_topology=args.check_topology)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
