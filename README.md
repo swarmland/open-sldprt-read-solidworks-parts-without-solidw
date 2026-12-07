@@ -90,6 +90,8 @@ The default writer follows the seam convention of the controlled SolidWorks STEP
 
 For compatible two-ring cylindrical and conical faces, pass `--native-periodic-rings` or call `exportStep(bytes, { nativePeriodicRings: true })`. The project reads the ring topology and analytic coefficients from the native partition and exports one periodic face with a shared seam. Other inputs use the standard export path. See the [frozen real-world results](docs/real-world-corpus.md#native-decoding-recoveries) for tested parts, supported layout and dependency attribution.
 
+Use `--native-model` or `exportStep(bytes, { nativeModel: true })` to build a solid model from the project's analytic Parasolid record decoder and apply the same native trim repairs. The strict route reports an error for unsupported schemas, curves, surfaces, or topology. It was verified on 16 published parts saved in SolidWorks 2021–2024, including parts with four and five solids. The Apache-2.0 `blussyya/solidworks-converters` library still supplies stream and configuration selection, record locations, and STEP writing support.
+
 For the NIST FTC-09 plate, the alternate representation matches the nominal solid with 158 faces and 454 edges. Reproduce the comparison from the checkout:
 
 ```sh
