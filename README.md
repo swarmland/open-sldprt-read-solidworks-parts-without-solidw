@@ -56,6 +56,8 @@ Pass `--check-topology` in either comparison command to require an exact match b
 
 Pass `--check-units` in either comparison command to require the same effective STEP length, plane-angle and solid-angle scales. The report includes both declared unit names and conversion factors obtained from the original shape contexts. Length is expressed relative to millimetres, plane angle to radians and solid angle to steradians.
 
+Pass `--check-geometry-types` in either comparison command to require the same imported surface and curve types at corresponding boundary graph nodes. The report gives both sides' type histograms with collapsed edges grouped as `degenerate`. The check classifies physical STEP boundaries after import, so parameter-space helper curves do not add boundary edges.
+
 Pass `--probe-mm X Y Z` once per model-space coordinate to classify that point in both solids. The report preserves probe order and records `in`, `out`, `on` or `unknown`. For a point inside both solids it also reports the distance in millimetres to the closest shell on each side, including cavity walls. These measurements supplement the full comparison.
 
 Some STEP references include detached construction geometry alongside a single solid. For a comparison scoped to that solid, run `python scripts/verify_pair.py --allow-reference-wireframe part.SLDPRT reference.step`. The report identifies the scope and counts omitted reference edges, wires and vertices. It still checks the entire native export. Multiple reference solids, face or shell siblings, and multiple transfer roots produce an input error. The default command and batch corpus verifier require a single solid without sibling geometry.

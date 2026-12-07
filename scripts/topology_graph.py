@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 
 from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
 from OCP.BRepTools import BRepTools
 from OCP.TopAbs import TopAbs_FACE, TopAbs_SHELL, TopAbs_VERTEX, TopAbs_WIRE
 from OCP.TopExp import TopExp
@@ -15,7 +16,17 @@ else:
     from shell_checks import occurrences, ordered_edges
 
 
-def boundary_graph(shape):
+def surface_type(face):
+    return BRepAdaptor_Surface(face).GetType().name.removeprefix("GeomAbs_")
+
+
+def curve_type(edge):
+    if BRep_Tool.Degenerated_s(edge):
+        return "degenerate"
+    return BRepAdaptor_Curve(edge).GetType().name.removeprefix("GeomAbs_")
+
+
+def boundary_graph(shape, *, geometry_types=False):
     labels = []
     links = []
     entity_indices = {}
@@ -44,7 +55,7 @@ def boundary_graph(shape):
         shell_node = node("shell")
         connect(body_node, shell_node)
         for face in occurrences(shell, TopAbs_FACE):
-            face_node = node("face")
+            face_node = node("face:" + surface_type(TopoDS.Face_s(face)) if geometry_types else "face")
             connect(shell_node, face_node)
             children = TopoDS_Iterator(face)
             while children.More():
@@ -62,8 +73,12 @@ def boundary_graph(shape):
                 wire_node = node("outer wire" if wire.IsSame(outer) else "inner wire")
                 connect(face_node, wire_node)
                 wire_uses = []
-                for edge in ordered_edges(face, wire):
-                    label = "degenerate edge" if BRep_Tool.Degenerated_s(edge) else "edge"
+                for use in ordered_edges(face, wire):
+                    edge = TopoDS.Edge_s(use)
+                    if geometry_types:
+                        label = "edge:" + curve_type(edge)
+                    else:
+                        label = "degenerate edge" if BRep_Tool.Degenerated_s(edge) else "edge"
                     edge_node, created = entity_node(label, edge)
                     if created:
                         for vertex in occurrences(edge, TopAbs_VERTEX):
@@ -165,3 +180,17 @@ def compare_topology(exported, reference):
         "export_node_counts": dict(sorted(Counter(actual[0]).items())),
         "reference_node_counts": dict(sorted(Counter(expected[0]).items())),
     }
+
+
+def compare_geometry_types(exported, reference):
+    actual = boundary_graph(exported, geometry_types=True)
+    expected = boundary_graph(reference, geometry_types=True)
+
+    def counts(graph):
+        labels = Counter(graph[0])
+        return {
+            "surfaces": {label[5:]: count for label, count in sorted(labels.items()) if label.startswith("face:")},
+            "curves": {label[5:]: count for label, count in sorted(labels.items()) if label.startswith("edge:")},
+        }
+
+    return {"isomorphic": isomorphic(actual, expected), "export": counts(actual), "reference": counts(expected)}
