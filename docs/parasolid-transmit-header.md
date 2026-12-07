@@ -22,3 +22,5 @@ Use each string length to find the following field. Neither string includes a te
 | fixtures/sw2022-through-hole | SCH_3301247_33103_13006 | 230 |
 
 Run `node --test tests/transmit-header.test.js` from the checkout. The test extracts the native partition bytes and reads the fields with big-endian integer operations before comparing them with the table. The measured layout applies to these neutral binary examples. The pinned reader also supports other header forms. [Parasolid XT reader](https://github.com/blussyya/solidworks-converters/blob/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16/src/parasolid/xt.js)
+
+The [worked cylinder record](parasolid-cylinder-record.md) follows a bore face to its surface and decodes the axis and radius from the inflated payload.
