@@ -27,8 +27,10 @@ jobs:
         include:
           - release: SW2011
             cases: 25
+            record: build_results_2011.json
           - release: SW2022
             cases: 24
+            record: build_results.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +51,12 @@ jobs:
           sparse-checkout: |
             /test files new/${{ matrix.release }}/*/model.SLDPRT
             /test files new/${{ matrix.release }}/*/model.step
+            /test files new/${{ matrix.record }}
+      - name: Compare native topology with SolidWorks authoring records
+        env:
+          CORPUS_ROOT: controlled-corpus/test files new/${{ matrix.release }}
+          BUILD_RECORD: controlled-corpus/test files new/${{ matrix.record }}
+        run: node --test tests/corpus/native-authoring-records.test.js
       - name: Compare every fixture
         env:
           RELEASE: ${{ matrix.release }}
