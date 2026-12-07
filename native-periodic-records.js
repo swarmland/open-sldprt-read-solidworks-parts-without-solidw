@@ -1,5 +1,6 @@
 const { parasolid } = require("sldprt");
 const { dot, norm, unit } = require("sldprt/src/geom/eval");
+const { decodePrimarySection } = require("./native-primary-section");
 
 const FACE = 14;
 const LOOP = 15;
@@ -25,14 +26,12 @@ function nativeReader(part, { parsed, kind, source, configuration }) {
   const { header, nodes, edits, binary, terminated, error, total } = parsed;
   if (kind !== "partition" || source !== configuration?.name || !/(?:^|\/)Config-\d+-Partition$/.test(source) ||
       header?.schema !== SCHEMA || header.littleEndian || !binary || !terminated || error) return null;
-  // The dependency locates and inflates the partition and supplies record spans.
-  // Read the supported record payloads ourselves, without using node.values.
+  // The dependency selects the named stream and supplies record spans.
+  // Read the selected frame and supported record payloads without using node.values.
   const { partition } = parasolid;
   const stream = partition.streams(part)[source];
-  if (!stream) return null;
-  const { inner: body } = partition.extractPrimary(part, { [source]: stream });
-  if (body.length !== total) return null;
-  const raw = Buffer.from(body.buffer, body.byteOffset, body.byteLength);
+  const raw = decodePrimarySection(stream, total);
+  if (!raw) return null;
   const locations = new Map(nodes.map((node) => [node.index, node]));
   if (locations.size !== nodes.length) return null;
   for (const { type, fields } of edits) {
