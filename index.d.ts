@@ -2,6 +2,8 @@
 export type XYZ = [number, number, number];
 
 export interface ExportOptions {
+  /** Build a supported analytic model from native records and use the native trim repairs. */
+  nativeModel?: boolean;
   /** Decode supported native periodic faces, intersection rings and swept surfaces. */
   nativePeriodicRings?: boolean;
   preserveTrimmedCylinders?: boolean;

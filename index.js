@@ -5,6 +5,7 @@ const { readIntersectionRings } = require("./native-intersection-rings");
 const { readRuledSweeps } = require("./native-ruled-sweep");
 const { readBoundedSupports } = require("./native-bounded-patches");
 const { nativeTrimReader } = require("./native-trim-records");
+const { readAnalyticModel } = require("./native-analytic-model");
 
 function readNativeBrep(part) {
   if (!(part instanceof Uint8Array)) {
@@ -20,14 +21,15 @@ function readNativeModel(part) {
 /** Convert native SLDPRT bytes to an ISO 10303-21 STEP document. */
 function exportStep(part, options) {
   const native = readNativeBrep(part);
-  const candidates = options?.nativePeriodicRings ? {
+  const candidates = options?.nativeModel || options?.nativePeriodicRings ? {
     periodicRings: readPeriodicRings(part, native),
     intersectionRings: readIntersectionRings(part, native),
     ruledSweeps: readRuledSweeps(part, native),
     boundedPatches: readBoundedSupports(part, native),
     trimCharts: nativeTrimReader(part, native),
   } : {};
-  return writeStep(brep.model(native.parsed), options, candidates);
+  const model = options?.nativeModel ? readAnalyticModel(part, native) : brep.model(native.parsed);
+  return writeStep(model, options, candidates);
 }
 
 /** Inspect the geometry stored in the native boundary representation. */
