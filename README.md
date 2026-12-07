@@ -1,6 +1,10 @@
 # open-sldprt-read-solidworks-parts-without-solidw
 Open .SLDPRT: read SolidWorks parts without SolidWorks: A standalone open-source library that decodes SolidWorks .SLDPRT geometry, tested against paired STEP exports.
 
+## Install in a downstream Node project
+
+Run `npm pack` in the source checkout to create `open-sldprt-0.1.0.tgz`. In the downstream project, run `npm install /path/to/open-sldprt-0.1.0.tgz`. Import the library with `require("open-sldprt")` or run `npx --no-install open-sldprt part.SLDPRT > part.step`. Installation fetches the pinned reader dependency. Conversion runs locally. The fixture suite and Python verification commands below run from the source checkout.
+
 ## Export a part to STEP
 
 Use Node.js 18 or newer and run `npm ci`. The library accepts native part bytes and returns STEP text. Conversion runs locally. Unsupported geometry or unreadable input can raise an error.
