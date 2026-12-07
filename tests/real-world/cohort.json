@@ -1,0 +1,23 @@
+{
+  "stage": "frozen",
+  "expected_pairs": 12,
+  "expected_native_years": [
+    2021,
+    2022,
+    2024
+  ],
+  "target": {
+    "matches": 10,
+    "project_decoding_recoveries": 2
+  },
+  "source_manifests": [
+    {
+      "path": "pilot.json",
+      "sha256": "65c6199a44e0df8cdc08ea26f5bbf31028fe45a6752e8dd35a2cc033666a01ba"
+    },
+    {
+      "path": "sheet-press.json",
+      "sha256": "8f53f11f47da41474347ac7cf8b3ec5d9d8a684ce018e45e4faad6ad645d8c95"
+    }
+  ]
+}
