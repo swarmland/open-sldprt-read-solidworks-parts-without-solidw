@@ -1,5 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { inspectPart } = require("..");
@@ -32,4 +33,14 @@ test("counts a legacy bore and modern B-spline loft by native surface type", () 
 test("requires native bytes and rejects a truncated part", () => {
   assert.throws(() => inspectPart("model.SLDPRT"), TypeError);
   assert.throws(() => inspectPart(fixture("sw2022-cube").subarray(0, 32)));
+});
+
+test("inspects the distributed NIST CTC-01 SolidWorks 2018 model", () => {
+  const part = readFileSync(join(__dirname, "native-fixtures", "nist-sw2018-ctc01", "model.SLDPRT"));
+  assert.equal(createHash("sha256").update(part).digest("hex"),
+    "0557f86aefe6796180416871426dddca83d7ca32bd400770999441aa2705212a");
+  assert.deepEqual(inspectPart(part), {
+    bodies: 1, faces: 139, edges: 370, vertices: 230,
+    facesBySurface: { plane: 80, cylinder: 57, cone: 2 },
+  });
 });
