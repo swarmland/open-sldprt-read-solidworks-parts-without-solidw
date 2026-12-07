@@ -23,6 +23,8 @@ class PairVerificationTest(unittest.TestCase):
                 code, report = verify(folder / "model.SLDPRT", folder / "model.step")
                 self.assertEqual(code, 0, report)
                 self.assertTrue(report["passed"])
+                for side in ("export", "reference"):
+                    self.assertNotIn("face_types", report[side])
 
     def test_moved_bore(self):
         code, report = verify(BORE, ROOT / "tests/controls/moved-hole.step")
@@ -109,3 +111,16 @@ class PairVerificationTest(unittest.TestCase):
             self.assertAlmostEqual(delta, 0, delta=1e-6)
         self.assertEqual(report["export"]["counts"], {"solids": 1, "faces": 7, "edges": 15})
         self.assertEqual(report["reference"]["counts"], {"solids": 1, "faces": 6, "edges": 12})
+
+        self.assertEqual(report["export"]["face_types"], {"Plane": 7})
+        self.assertEqual(report["reference"]["face_types"], {"Plane": 6})
+
+    def test_ring_surface_counts(self):
+        fixture = ROOT / "tests/native-fixtures/nist-sw2018-ftc11"
+        # Deliberately different solids keep this a mismatch as the exporter improves.
+        code, report = verify(FIXTURES / "sw2022-cone/model.SLDPRT", fixture / "nominal.step")
+        self.assertEqual(code, 1, report)
+        self.assertEqual(report["export"]["face_types"], {"Cone": 2, "Plane": 1})
+        self.assertEqual(report["reference"]["face_types"], {"Torus": 2, "Cylinder": 2, "Plane": 2})
+        for side in ("export", "reference"):
+            self.assertEqual(sum(report[side]["face_types"].values()), report[side]["counts"]["faces"])
