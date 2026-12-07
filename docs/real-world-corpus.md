@@ -113,3 +113,15 @@ The optional SolidWorks 2020 route also decodes the Rotary joint's two native sw
 A saved spherical chart can put a pole at an otherwise regular trim vertex. The decoder reads the native sphere and its three directed, minor great-circle trims. It selects the transverse chart axis only when the loop describes the bounded material-side triangle and each candidate pole is outside that triangle. This rotates the sphere's STEP parameter frame while preserving its center, radius and the stored trimming curves.
 
 The published Actuation arm recovers two such trims. Its STEP matches 105 faces, 253 edges and 148 vertices, exact geometry-typed incidence, a closed shell and both material differences at zero. Its largest sampled deviation is approximately 0.000508 mm against the 0.030187 mm limit. The original absolute-volume discrepancy remains in the report.
+
+## Supplemental SolidWorks 2017 production parts
+
+The [OpenAMRobot manifest](../tests/real-world/openamrobot-2017.json) selects the four smallest native files among the 16 same-stem native/STEP pairs in the pinned production directory. The native save histories report code `10000` for SolidWorks 2017, and the paired AP203 headers identify SwSTEP 2.0 and SolidWorks 2017. All eight files share their latest source commit. The publisher applies CERN-OHL-P-2.0 to its original CAD. The verifier downloads the original assets from the pinned revision and checks both SHA-256 hashes for every pair. [Production CAD](https://github.com/openAMRobot/openamr-platform-hw/tree/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files) · [Pairing commit](https://github.com/openAMRobot/openamr-platform-hw/commit/4b9cfc86711b8daac160087d610530d2842de551) · [CAD licensing](https://github.com/openAMRobot/openamr-platform-hw/blob/54ebd606e50236dd448776f159b2a7448c95406f/LICENSING.md)
+
+CI publishes `openamrobot-2017` with the project and upstream measurements for all four rows. The adapter and cover match the legacy and extended checks. The camera upper body has two extra faces and six extra edges with a volume difference below the legacy tolerance. The drive shaft has three extra faces and six extra edges and exceeds the legacy volume tolerance. These comparisons are supplemental to the frozen cohort.
+
+```sh
+python scripts/verify_real_world.py ./openamrobot-2017-assets \
+  --manifest tests/real-world/openamrobot-2017.json --fetch-public --check-extended \
+  --output openamrobot-2017.json
+```

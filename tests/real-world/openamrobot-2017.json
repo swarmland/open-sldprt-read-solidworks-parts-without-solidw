@@ -1,0 +1,88 @@
+{
+  "stage": "supplemental",
+  "source": {
+    "repository": "https://github.com/openAMRobot/openamr-platform-hw",
+    "revision": "54ebd606e50236dd448776f159b2a7448c95406f",
+    "pairing_commit": "4b9cfc86711b8daac160087d610530d2842de551",
+    "license": "CERN-OHL-P-2.0",
+    "license_path": "LICENSE",
+    "license_sha256": "eeecc593866fa1c3b80189c7e3dc0ceb77740557fa92f81771f891cc54c579cb",
+    "authors": "OpenAMRobot (Botshare LTD) and OpenAMRobot contributors",
+    "license_evidence": "https://github.com/openAMRobot/openamr-platform-hw/blob/54ebd606e50236dd448776f159b2a7448c95406f/LICENSING.md",
+    "pairing_evidence": "https://github.com/openAMRobot/openamr-platform-hw/blob/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/README.md"
+  },
+  "pairs": [
+    {
+      "id": "openamr-adapter",
+      "native_solidworks_year": 2017,
+      "native_save_code": 10000,
+      "step_exporter": "SolidWorks 2017",
+      "native": {
+        "path": "openamrobot/PT1.00.00.241 Adapter.SLDPRT",
+        "sha256": "aa448acbaeadde2ac3ceeb347ba1b936dbad92797d61b9ecb6e8a182ab5e4e9c",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/PT1.00.00.241%20Adapter.SLDPRT",
+        "source_path": "mechanical/cad/production_files/PT1.00.00.241 Adapter.SLDPRT"
+      },
+      "step": {
+        "path": "openamrobot/PT1.00.00.241 Adapter.STEP",
+        "sha256": "aff025770bac55f8eee3f6910c292d9821f1ab736a7537c7d5d8c8bb75fb78fc",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/PT1.00.00.241%20Adapter.STEP",
+        "source_path": "mechanical/cad/production_files/PT1.00.00.241 Adapter.STEP"
+      }
+    },
+    {
+      "id": "openamr-cover",
+      "native_solidworks_year": 2017,
+      "native_save_code": 10000,
+      "step_exporter": "SolidWorks 2017",
+      "native": {
+        "path": "openamrobot/PT1.00.00.243 Cover.SLDPRT",
+        "sha256": "1b2937ea72d6e269589f057818873d39c063612fca47377f0bdd19023d94528f",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/PT1.00.00.243%20Cover.SLDPRT",
+        "source_path": "mechanical/cad/production_files/PT1.00.00.243 Cover.SLDPRT"
+      },
+      "step": {
+        "path": "openamrobot/PT1.00.00.243 Cover.STEP",
+        "sha256": "f34ebd3d85f4dbafc25994eeeb7b3a33b910d819c3d9e6e1ba9a0686df0aa03a",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/PT1.00.00.243%20Cover.STEP",
+        "source_path": "mechanical/cad/production_files/PT1.00.00.243 Cover.STEP"
+      }
+    },
+    {
+      "id": "openamr-camera-upper-body",
+      "native_solidworks_year": 2017,
+      "native_save_code": 10000,
+      "step_exporter": "SolidWorks 2017",
+      "native": {
+        "path": "openamrobot/PT1.00.00.032 Camera upper body.SLDPRT",
+        "sha256": "38936b6a950f233801ea34d5f10aeaebf2e1ed8b8d891991456ec89627059244",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/PT1.00.00.032%20Camera%20upper%20body.SLDPRT",
+        "source_path": "mechanical/cad/production_files/PT1.00.00.032 Camera upper body.SLDPRT"
+      },
+      "step": {
+        "path": "openamrobot/PT1.00.00.032 Camera upper body.STEP",
+        "sha256": "3fe556b893b2aa3be4e79d569a9c72665ac8846e7fd5418ff00d51fcd3e97834",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/PT1.00.00.032%20Camera%20upper%20body.STEP",
+        "source_path": "mechanical/cad/production_files/PT1.00.00.032 Camera upper body.STEP"
+      }
+    },
+    {
+      "id": "openamr-drive-shaft",
+      "native_solidworks_year": 2017,
+      "native_save_code": 10000,
+      "step_exporter": "SolidWorks 2017",
+      "native": {
+        "path": "openamrobot/MMP.03.00.00.004 Drive shaft.SLDPRT",
+        "sha256": "078e71a83a69c10dd775f7958844b24668c5cc0277d1bd19b03765e724caa545",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/MMP.03.00.00.004%20Drive%20shaft.SLDPRT",
+        "source_path": "mechanical/cad/production_files/MMP.03.00.00.004 Drive shaft.SLDPRT"
+      },
+      "step": {
+        "path": "openamrobot/MMP.03.00.00.004 Drive shaft.STEP",
+        "sha256": "496d227069e1fca894430a46d594b1424ad2cbe72c89922fac5ce3f964fcb601",
+        "url": "https://raw.githubusercontent.com/openAMRobot/openamr-platform-hw/54ebd606e50236dd448776f159b2a7448c95406f/mechanical/cad/production_files/MMP.03.00.00.004%20Drive%20shaft.STEP",
+        "source_path": "mechanical/cad/production_files/MMP.03.00.00.004 Drive shaft.STEP"
+      }
+    }
+  ]
+}
