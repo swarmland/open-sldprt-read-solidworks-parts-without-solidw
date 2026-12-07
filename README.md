@@ -30,6 +30,8 @@ Run `npm test` for the byte-input API and follow the [fixture instructions](test
 
 Run `npm run --silent benchmark` after `npm ci` to benchmark the largest checked-in native part across both fixture collections. The default path is relative to the repository. Pass a paired corpus directory to measure its largest input and report its path relative to that corpus. The JSON report identifies the input by size and SHA-256. Each of three fresh Node processes times only the conversion and reports its whole-process peak resident memory in KiB. Use the reported Node version and operating system when comparing runs. This command needs only the converter's runtime dependencies. The hosted build retains the default report as `benchmark-repository` before installing the Python CAD dependency. Each hosted release job runs the same benchmark over its complete pinned corpus. Download the workflow artifacts named `benchmark-SW2011` and `benchmark-SW2022` for the input identity and all three timing and memory samples.
 
+The [real-world CAD pilot](docs/real-world-corpus.md) tracks licensed, same-part STEP comparisons for published multi-feature hardware.
+
 ## Compare a native part with its STEP reference
 
 With the Node dependencies and the [Python verification dependency](tests/fixtures/sw2022-cube/README.md) installed, run:

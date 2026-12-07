@@ -1,0 +1,23 @@
+# Real-world CAD pilot
+
+The first five candidates admitted to the pilot come from SPROUT, MIT Lincoln Laboratory's vine robot hardware. SPROUT publishes its own SolidWorks design files and corresponding STEP exports under the MIT license. Use the pinned [pilot manifest](../tests/real-world/pilot.json) to fetch the original byte pairs and verify their SHA-256 digests. Keep the source license and copyright notice with any redistributed copies. [Publisher CAD documentation](https://sprout-mitll.github.io/sprout/cad/) · [License at the pinned revision](https://github.com/SPROUT-MITLL/sprout/blob/d9400fdcc08cf8ea81f35502ba69d7c70e9cf2d0/LICENSE)
+
+The two paths for each part have matching design names and were last updated together in the publisher's STEP export commit. The current manifest pins that published geometry via the repository revision and the SHA-256 of each file. The native save streams identify code `17000`, which maps to SolidWorks 2024. The STEP headers identify SolidWorks 2026 as the exporter. These five cases count as one saved-native release. [Paired asset commit](https://github.com/SPROUT-MITLL/sprout/commit/411213421c89c6009417857dafe6c1f749811a48) · [SolidWorks version codes](https://help.solidworks.com/2026/English/api/sldworksapi/SOLIDWORKS.Interop.sldworks~SOLIDWORKS.Interop.sldworks.IModelDoc2~VersionHistory.html)
+
+| Part | Design features used for admission |
+| --- | --- |
+| `BearingPlateLarge` | Circular bearing mounting plate with a centre opening and patterned mounting bores |
+| `MotorPlateLarge` | Motor mounting plate with a centre opening and several patterns of mounting bores |
+| `SpoolBig` | Stepped reel with cylindrical surfaces, conical sections and a rounded transition |
+| `SpoolGuideLarge` | Guide plate with an opening and several cylindrical fixing holes |
+| `plate_corner_holder` | Interior mounting bracket with planar, cylindrical, conical and curved surfaces |
+
+The local project CLI passed the usual strict bounds, volume, exact entity-count and directed-volume comparisons on the bearing plate, motor plate and spool guide. It produced 60 faces and 134 edges for `SpoolBig`, compared with 59 faces and 129 edges in the reference. `plate_corner_holder` matched the entity counts and differed in volume by about −0.80545 mm³. These are exploratory pilot results. A separate runner will record both the upstream exact exporter and the project CLI on every pilot pair. [Base parts](https://sprout-mitll.github.io/sprout/cad/new-base-cad.html) · [Compute box parts](https://sprout-mitll.github.io/sprout/cad/new-compute-box.html)
+
+## Admission and scoring
+
+Record the source project, redistribution terms, immutable asset version, file hashes, last saved native release, and evidence that the independent STEP came from the same part and revision. Keep each distinct multi-feature part once. Check the redistributable project-authored designs separately from supplier models. Preserve compile, conversion and geometric failures when scoring the frozen cohort.
+
+NIST's manufacturing test cases have clear reuse permission. The 2018 native files and separately published nominal STEP geometry stay outside this manifest until their same-part export provenance is established. SPROUT's `base_bottom_insert_simplified` is a separate multi-solid candidate outside the current single-solid pilot. [NIST model and STEP archive](https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0)
+
+The 12-part cohort remains open for sourcing. Its milestone requires 10 passes across at least three native SolidWorks releases, with at least two upstream failures recovered by project-owned decoding.
