@@ -210,6 +210,7 @@ jobs:
             --manifest tests/real-world/cohort-24.json --fetch-public --check-extended \
             --require-extended-case SpoolBig --require-typed-case plate_corner_holder \
             --require-extended-case Robotic_Arm_Print_Validation \
+            --require-extended-case Electrical_Enclosure_Support_Leg \
             --output real-world-24-baseline.json
       - name: Retain all 24 public CAD results
         if: ${{ !cancelled() }}

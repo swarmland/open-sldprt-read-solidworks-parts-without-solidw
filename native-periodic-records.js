@@ -38,14 +38,24 @@ function readRing(read, loopIndex, loop) {
   if (!edge || !other || other.vertex || other.edge !== fin.edge || other.other !== loop.fin ||
       other.sense !== (forward ? "-" : "+") || edge.fin !== (forward ? loop.fin : fin.other)) return null;
   const circle = read(edge.curve, CIRCLE);
-  if (!circle || circle.owner !== fin.edge || circle.sense !== "+" || circle.radius <= 0 ||
+  if (!circle || circle.owner !== fin.edge || !isSense(circle.sense) || circle.radius <= 0 ||
       !validFrame(circle.normal, circle.x_axis)) return null;
   return {
     id: edge.node_id,
     sense: forward,
+    curveForward: circle.sense === "+",
     curve: { type: "circle", c: circle.centre, n: unit(circle.normal), x: unit(circle.x_axis),
       r: circle.radius, node: circle.node_id },
   };
+}
+
+function ownsSupport(read, index, face, support) {
+  if (support.owner === index) return true;
+  // In a two-face support cycle both links name the same neighbor.
+  // Verify both directions before accepting the non-owner face.
+  if (face.next_on_surface !== support.owner || face.previous_on_surface !== support.owner) return false;
+  const owner = read(support.owner, FACE);
+  return owner?.surface === face.surface && owner.next_on_surface === index && owner.previous_on_surface === index;
 }
 
 function readPeriodicRings(part, brep) {
@@ -60,7 +70,7 @@ function readPeriodicRings(part, brep) {
       const cylinder = read(face.surface, CYLINDER);
       const cone = !cylinder && read(face.surface, CONE);
       const support = cylinder || cone;
-      if (!support || support.owner !== index || !isSense(face.sense) || !isSense(support.sense) ||
+      if (!support || !ownsSupport(read, index, face, support) || !isSense(face.sense) || !isSense(support.sense) ||
           support.radius <= 0 || !validFrame(support.axis, support.x_axis)) continue;
       const first = read(face.loop, LOOP);
       const second = first && read(first.next, LOOP);
