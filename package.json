@@ -20,6 +20,8 @@
     "write-step.js",
     "ellipse-arc.js",
     "bounded-cylinders.js",
+    "native-periodic-records.js",
+    "periodic-ring-export.js",
     "index.d.ts"
   ],
   "bin": {

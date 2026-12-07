@@ -1,16 +1,23 @@
 const { readBrep, brep } = require("sldprt");
 const { writeStep } = require("./write-step");
+const { readPeriodicRings } = require("./native-periodic-records");
 
-function readNativeModel(part) {
+function readNativeBrep(part) {
   if (!(part instanceof Uint8Array)) {
     throw new TypeError("Expected SLDPRT bytes as a Buffer or Uint8Array");
   }
-  return brep.model(readBrep(part).parsed);
+  return readBrep(part);
+}
+
+function readNativeModel(part) {
+  return brep.model(readNativeBrep(part).parsed);
 }
 
 /** Convert native SLDPRT bytes to an ISO 10303-21 STEP document. */
 function exportStep(part, options) {
-  return writeStep(readNativeModel(part), options);
+  const native = readNativeBrep(part);
+  const candidates = options?.nativePeriodicRings ? readPeriodicRings(part, native) : null;
+  return writeStep(brep.model(native.parsed), options, candidates);
 }
 
 /** Inspect the geometry stored in the native boundary representation. */

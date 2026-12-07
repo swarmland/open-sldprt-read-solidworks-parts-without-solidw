@@ -183,7 +183,7 @@ jobs:
       - name: Score the frozen real-world cohort
         run: |
           python scripts/verify_real_world.py real-world-corpus \
-            --manifest tests/real-world/cohort.json --fetch-osf --output real-world-cohort.json
+            --manifest tests/real-world/cohort.json --fetch-osf --require-target --output real-world-cohort.json
       - name: Retain frozen cohort evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

@@ -43,5 +43,13 @@ class RealWorldRunnerTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             report = verify(Path(directory), manifest)
         self.assertEqual(report["unavailable_sources"], 12)
+        self.assertEqual(report["native_decoding_recoveries"], [])
+        self.assertFalse(report["milestone_passed"])
         self.assertEqual(report["total"], 12)
         self.assertEqual(report["counts"], {engine: {"source-error": 12} for engine in ENGINES})
+
+
+    def test_project_fallback_has_zero_native_decodes(self):
+        match = measure("project", CUBE, CUBE.with_suffix(".step"), native_periodic=True)
+        self.assertEqual(match["status"], "match")
+        self.assertEqual(match["native_periodic_faces"], 0)

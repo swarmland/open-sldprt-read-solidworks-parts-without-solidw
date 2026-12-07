@@ -55,3 +55,17 @@ test("inspection failures leave stdout empty", () => {
     assert.ok(result.stderr.trim());
   }
 });
+
+test("optional native ring decoding falls back for a cube in an unsupported layout", () => {
+  const ordinary = spawnSync(process.execPath, [cli, fixture], { encoding: "utf8" });
+  const periodic = spawnSync(process.execPath, [cli, "--native-periodic-rings", "-"], {
+    input: readFileSync(fixture), encoding: "utf8",
+  });
+  assert.equal(periodic.status, 0, periodic.stderr);
+  assert.doesNotMatch(periodic.stdout, /Open SLDPRT decoded/);
+  // Ignore the STEP exporter timestamp, since the processes can straddle a second.
+  const data = (text) => text.slice(text.indexOf("DATA;"));
+  assert.equal(data(periodic.stdout), data(ordinary.stdout));
+  const mixed = spawnSync(process.execPath, [cli, "--native-periodic-rings", "--inspect", fixture]);
+  assert.equal(mixed.status, 2);
+});
