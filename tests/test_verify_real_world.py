@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.verify_pair import ROOT
-from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_topology_and_distance, verified_asset, verify
+from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_topology_and_distance, pinned_public_url, verified_asset, verify
 
 
 CUBE = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
@@ -67,3 +67,22 @@ class RealWorldRunnerTest(unittest.TestCase):
         self.assertEqual(distance["export_to_reference_mm"], 0)
         self.assertEqual(distance["reference_to_export_mm"], 0)
         self.assertNotIn("surface_distance", ordinary["comparison"])
+
+
+    def test_expanded_cohort_preserves_the_frozen_pairs_and_five_releases(self):
+        frozen = load_manifest(ROOT / "tests/real-world/cohort.json")
+        expanded = load_manifest(ROOT / "tests/real-world/cohort-24.json")
+        self.assertEqual(expanded["pairs"][:12], frozen["pairs"])
+        self.assertEqual(len(expanded["pairs"]), 24)
+        self.assertEqual(expanded["expected_native_years"], [2020, 2021, 2022, 2023, 2024])
+        self.assertEqual(expanded["extended_target"]["matches"], 24)
+
+    def test_fetch_accepts_only_public_archive_or_commit_pinned_asset_urls(self):
+        prefix = "https://raw.githubusercontent.com/model-author/public-design/"
+        pinned = prefix + "a" * 40
+        self.assertTrue(pinned_public_url(pinned + "/Engineering%20Parts/body.SLDPRT"))
+        self.assertTrue(pinned_public_url("https://osf.io/download/7nq8u/?revision=1"))
+        self.assertFalse(pinned_public_url("https://osf.io/download/7nq8u/"))
+        self.assertFalse(pinned_public_url(prefix + "main/body.SLDPRT"))
+        self.assertFalse(pinned_public_url(pinned + "/%2e%2e/body.SLDPRT"))
+        self.assertFalse(pinned_public_url("https://example.com/download/body.SLDPRT"))

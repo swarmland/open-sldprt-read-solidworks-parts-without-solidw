@@ -1,0 +1,37 @@
+{
+  "stage": "frozen",
+  "expected_pairs": 24,
+  "expected_native_years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "extended_target": {
+    "matches": 24,
+    "surface_distance_limit_percent": 0.05
+  },
+  "source_manifests": [
+    {
+      "path": "pilot.json",
+      "sha256": "65c6199a44e0df8cdc08ea26f5bbf31028fe45a6752e8dd35a2cc033666a01ba"
+    },
+    {
+      "path": "sheet-press.json",
+      "sha256": "8f53f11f47da41474347ac7cf8b3ec5d9d8a684ce018e45e4faad6ad645d8c95"
+    },
+    {
+      "path": "amazing-hand.json",
+      "sha256": "a4dc869ad9befbf3449430348e1fb4ac13c96f619a0dc839c94abe719ee90b28"
+    },
+    {
+      "path": "robotic-arm.json",
+      "sha256": "6bf27ac5a39f94d6b787b4b4c6db4f217ff3317a658fa8a0ef9ef12f0327954f"
+    },
+    {
+      "path": "sheet-press-extension.json",
+      "sha256": "3fada6b709f72cb8a6d1c97c93337b2a4f6a2af67802c9590468931f7fe457ba"
+    }
+  ]
+}

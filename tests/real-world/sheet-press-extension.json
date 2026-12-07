@@ -1,0 +1,144 @@
+{
+  "stage": "cohort-source",
+  "source": {
+    "repository": "https://osf.io/wqne2/",
+    "revision": "https://doi.org/10.1016/j.ohx.2024.e00566",
+    "license": "GPL-3.0-only",
+    "license_evidence": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11647965/#tbl2",
+    "authors": "M. C. Woods and colleagues"
+  },
+  "pairs": [
+    {
+      "id": "Center_Support",
+      "native_solidworks_year": 2021,
+      "native_save_code": 14000,
+      "step_exporter": "SolidWorks 2021",
+      "native": {
+        "path": "sheet-press/Center Support.SLDPRT",
+        "sha256": "534f1ef45afcd57c9d54d7e9e4b336bf2e20925fa4ff2fb41eb6813dc5262b6e",
+        "url": "https://osf.io/download/7nq8u/?revision=1",
+        "osf_guid": "7nq8u",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/6371caa507a7d41d7cb961cb/versions/1/"
+      },
+      "step": {
+        "path": "sheet-press/Center Support.STEP",
+        "sha256": "366e3a6d9cd08557bb0d478c1ddd6a3514cceee2344ffe1c5a5d4721ef3f34fc",
+        "url": "https://osf.io/download/g2uy8/?revision=1",
+        "osf_guid": "g2uy8",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/6371ca5e30bbfc294227e65b/versions/1/"
+      }
+    },
+    {
+      "id": "Interlocking_Tab",
+      "native_solidworks_year": 2021,
+      "native_save_code": 14000,
+      "step_exporter": "SolidWorks 2021",
+      "native": {
+        "path": "sheet-press/Interlocking Tab.SLDPRT",
+        "sha256": "fb9c9e17d275b02ac75a92285df1e3d718795f815a411445b87ff4cf9c9bec14",
+        "url": "https://osf.io/download/7v5es/?revision=1",
+        "osf_guid": "7v5es",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/6371caa56292441d7d940a81/versions/1/"
+      },
+      "step": {
+        "path": "sheet-press/Interlocking Tab.STEP",
+        "sha256": "d1ae6a6d17c2d32a48500566ee7fa811085b307a700b05ab82d1071439c909a3",
+        "url": "https://osf.io/download/3xzvf/?revision=1",
+        "osf_guid": "3xzvf",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/6371c0d30e715d2976a99760/versions/1/"
+      }
+    },
+    {
+      "id": "Support_Leg",
+      "native_solidworks_year": 2021,
+      "native_save_code": 14000,
+      "step_exporter": "SolidWorks 2021",
+      "native": {
+        "path": "sheet-press/Support Leg.SLDPRT",
+        "sha256": "d8c289e2585bf989b60a2bef67d61d04f342f89d940f8dc19d18c9ad8ed28416",
+        "url": "https://osf.io/download/96njz/?revision=1",
+        "osf_guid": "96njz",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/64c70faec7ab290ea0d4e2c5/versions/1/"
+      },
+      "step": {
+        "path": "sheet-press/Support Leg.STEP",
+        "sha256": "5822f8e57fb06ea3bac1adb3fdb03ede1317c0aa90ba554ec81d8a1bf1cbbd0b",
+        "url": "https://osf.io/download/vaqk8/?revision=1",
+        "osf_guid": "vaqk8",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/64c71af5a2be6b13c231477a/versions/1/"
+      }
+    },
+    {
+      "id": "Electrical_Enclosure_Support_Leg",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Electrical Enclosure Support Leg.SLDPRT",
+        "sha256": "ee593510e13c2d641cd866f10f79a45794c569881d24a8db94795d1ed8a62100",
+        "url": "https://osf.io/download/mgbjt/?revision=1",
+        "osf_guid": "mgbjt",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/668d993a2e47a901095b4da4/versions/1/"
+      },
+      "step": {
+        "path": "sheet-press/Electrical Enclosure Support Leg.STEP",
+        "sha256": "af94cf2a77577bc731368598324851144059f04ab3757f1ebe05f59a0a1eecb2",
+        "url": "https://osf.io/download/nkhe8/?revision=1",
+        "osf_guid": "nkhe8",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/668d98f0b7d5db00ebc5d3ba/versions/1/"
+      }
+    },
+    {
+      "id": "Lower_Steel_Platen",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/Lower Steel Platen.SLDPRT",
+        "sha256": "50e4d73b30c56d5ad5d296579e3a0b28b6b1d395f62d9ac9c1c1c3244fb29716",
+        "url": "https://osf.io/download/nmhkj/?revision=1",
+        "osf_guid": "nmhkj",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e9d847a5b70158410104/versions/1/"
+      },
+      "step": {
+        "path": "sheet-press/Lower Steel Platen.STEP",
+        "sha256": "211f04489b501e41a7d760e0a8fb510440b9dcd13f9dbdbde4e44594aaae0885",
+        "url": "https://osf.io/download/9mqc7/?revision=1",
+        "osf_guid": "9mqc7",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e8da0d9acb0168c2dd17/versions/1/"
+      }
+    },
+    {
+      "id": "ASTM_D638_Mold",
+      "native_solidworks_year": 2022,
+      "native_save_code": 15000,
+      "step_exporter": "SolidWorks 2022",
+      "native": {
+        "path": "sheet-press/ASTM D638 Mold.SLDPRT",
+        "sha256": "f8b8170f2443bbcadd75dd2dd62979454ccee99e3d2ff1f554590481bc046531",
+        "url": "https://osf.io/download/f57ug/?revision=1",
+        "osf_guid": "f57ug",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d90089c3ab490bce46b8ac/versions/1/"
+      },
+      "step": {
+        "path": "sheet-press/ASTM D638 Mold.STEP",
+        "sha256": "3abc8fdb188a61869b53f1ec26c3dca329849b51a48406d209f96bfded2167d4",
+        "url": "https://osf.io/download/ka875/?revision=1",
+        "osf_guid": "ka875",
+        "osf_file_version": 1,
+        "osf_version_record": "https://api.osf.io/v2/files/65d8e8d06d0cb80baf1a942f/versions/1/"
+      }
+    }
+  ]
+}
