@@ -4,9 +4,10 @@ from unittest.mock import patch
 
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeSphere
-from OCP.gp import gp_Pnt
+from OCP.TopLoc import TopLoc_Location
+from OCP.gp import gp_Pnt, gp_Trsf, gp_Vec
 
-from scripts.surface_distance import compare_boundaries
+from scripts.surface_distance import compare_boundaries, directed_distance, sample_boundary
 from scripts.verify_pair import compare as compare_pair, properties
 from test_verify_pair import FIXTURES, verify
 
@@ -24,12 +25,37 @@ class SurfaceDistanceTest(unittest.TestCase):
                                delta=1e-7)
         self.assertGreater(report["export_samples"], 0)
         self.assertGreater(report["reference_samples"], 0)
+        for direction in ("export_to_reference", "reference_to_export"):
+            pair = report[f"{direction}_points_mm"]
+            self.assertEqual(len(pair["sample"]), 3)
+            self.assertEqual(len(pair["nearest"]), 3)
+            self.assertTrue(all(math.isfinite(value) for point in pair.values() for value in point))
+            self.assertAlmostEqual(math.dist(pair["sample"], pair["nearest"]),
+                                   report[f"{direction}_mm"], delta=1e-9)
+        return report
 
     def test_translated_prisms_and_spheres(self):
-        self.assert_distances(BRepPrimAPI_MakeBox(10, 10, 10).Shape(),
-                              BRepPrimAPI_MakeBox(gp_Pnt(2, 0, 0), 10, 10, 10).Shape(), 2, 2)
+        report = self.assert_distances(BRepPrimAPI_MakeBox(10, 10, 10).Shape(),
+                                       BRepPrimAPI_MakeBox(gp_Pnt(2, 0, 0), 10, 10, 10).Shape(), 2, 2)
+        for direction, planes, offset in (("export_to_reference", (0, 10), 2),
+                                          ("reference_to_export", (2, 12), -2)):
+            pair = report[f"{direction}_points_mm"]
+            sample_x, nearest_x = pair["sample"][0], pair["nearest"][0]
+            self.assertAlmostEqual(min(abs(sample_x - plane) for plane in planes), 0, delta=1e-9)
+            self.assertAlmostEqual(nearest_x - sample_x, offset, delta=1e-9)
         self.assert_distances(BRepPrimAPI_MakeSphere(10).Shape(),
                               BRepPrimAPI_MakeSphere(gp_Pnt(2, 0, 0), 10).Shape(), 2, 2)
+
+    def test_near_tied_extrema_use_the_closest_point_in_model_space(self):
+        transform = gp_Trsf()
+        transform.SetTranslation(gp_Vec(23, 41, 83))
+        shape = BRepPrimAPI_MakeBox(10, 20, 30).Shape().Located(TopLoc_Location(transform))
+        _, boundary = sample_boundary(shape, 0.05)
+        point = gp_Pnt(28 + 3e-11, 51, 98)
+        distance, pair = directed_distance([point], boundary)
+        self.assertEqual(pair["sample"], point.Coord())
+        self.assertAlmostEqual(math.dist(pair["nearest"], (33, 51, 98)), 0, delta=1e-10)
+        self.assertAlmostEqual(math.dist(pair["sample"], pair["nearest"]), distance, delta=1e-12)
 
     def test_resized_prism_has_different_directional_maxima(self):
         self.assert_distances(BRepPrimAPI_MakeBox(10, 10, 10).Shape(),
