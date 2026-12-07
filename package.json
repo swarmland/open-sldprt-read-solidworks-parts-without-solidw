@@ -17,7 +17,8 @@
   "files": [
     "index.js",
     "bin/open-sldprt.js",
-    "write-step.js"
+    "write-step.js",
+    "ellipse-arc.js"
   ],
   "bin": {
     "open-sldprt": "bin/open-sldprt.js"
