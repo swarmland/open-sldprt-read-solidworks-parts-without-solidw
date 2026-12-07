@@ -74,20 +74,21 @@ def verified_asset(source, asset, *, fetch=False):
 def native_decode_evidence(exported):
     with exported.open("rb") as step:
         header = step.read(512).split(b"ENDSEC;", 1)[0]
-    faces = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native periodic faces'\),", header)
-    rings = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native torus-cylinder intersection rings'\),", header)
-    evidence = {"native_periodic_faces": int(faces[1]) if faces else 0}
-    if rings:
-        evidence["native_intersection_rings"] = int(rings[1])
-    sweeps = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT decoded ([1-9][0-9]*) native ruled sweeps'\),", header)
-    if sweeps:
-        evidence["native_ruled_sweeps"] = int(sweeps[1])
-    patches = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT retained ([1-9][0-9]*) native bounded patches'\),", header)
-    if patches:
-        evidence["native_bounded_patches"] = int(patches[1])
-    charts = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT retained ([1-9][0-9]*) native analytic trim charts'\),", header)
-    if charts:
-        evidence["native_analytic_trim_charts"] = int(charts[1])
+    marker = re.search(rb"(?m)^FILE_DESCRIPTION\(\('Open SLDPRT ([^']*)'\),", header)
+    evidence = {"native_periodic_faces": 0}
+    if not marker:
+        return evidence
+    patterns = {
+        "native_periodic_faces": rb"decoded ([1-9][0-9]*) native periodic faces",
+        "native_intersection_rings": rb"decoded ([1-9][0-9]*) native torus-cylinder intersection rings",
+        "native_ruled_sweeps": rb"decoded ([1-9][0-9]*) native ruled sweeps",
+        "native_bounded_patches": rb"retained ([1-9][0-9]*) native bounded patches",
+        "native_analytic_trim_charts": rb"retained ([1-9][0-9]*) native analytic trim charts",
+    }
+    for name, pattern in patterns.items():
+        count = re.search(pattern, marker[1])
+        if count:
+            evidence[name] = int(count[1])
     return evidence
 
 

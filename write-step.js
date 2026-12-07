@@ -40,14 +40,7 @@ function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicR
       return step.write(periodic, { description: `Open SLDPRT decoded ${periodicRings.size} native periodic faces` });
     }
   }
-  if (ruledSweeps) {
-    const repaired = withRuledSweeps(model, ruledSweeps);
-    if (repaired) {
-      return fromNative(repaired.model, {
-        description: `Open SLDPRT decoded ${repaired.count} native ruled sweeps`,
-      }).text;
-    }
-  }
+  const ruled = ruledSweeps && withRuledSweeps(model, ruledSweeps);
   if (boundedPatches) {
     const repaired = withBoundedPatches(model, boundedPatches);
     if (repaired) {
@@ -58,13 +51,17 @@ function writeStep(model, { preserveTrimmedCylinders = false } = {}, { periodicR
     }
   }
   if (trimCharts) {
-    const repaired = withAnalyticTrimCharts(model, trimCharts);
+    const repaired = withAnalyticTrimCharts(ruled?.model ?? model, trimCharts);
     if (repaired) {
-      return step.write(repaired.model, {
-        description: `Open SLDPRT retained ${repaired.count} native analytic trim charts`,
-        uncertainty: repaired.uncertainty,
-      });
+      let description = `Open SLDPRT retained ${repaired.count} native analytic trim charts`;
+      if (ruled) description += ` and decoded ${ruled.count} native ruled sweeps`;
+      return step.write(repaired.model, { description, uncertainty: repaired.uncertainty });
     }
+  }
+  if (ruled) {
+    return fromNative(ruled.model, {
+      description: `Open SLDPRT decoded ${ruled.count} native ruled sweeps`,
+    }).text;
   }
   const [face] = model.faces;
   const wholeSphere = model.faces.length === 1 && face.surface?.type === "sphere" &&

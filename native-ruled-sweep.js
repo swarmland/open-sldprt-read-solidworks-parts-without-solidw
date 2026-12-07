@@ -1,7 +1,7 @@
 const { add, dist, dot, mul, norm, sub, unit } = require("sldprt/src/geom/eval");
 const { InvalidNativeRecord, nativeReader, recordLayouts } = require("./native-record-reader");
 
-const SCHEMA = "SCH_3701250_37102_13006";
+const SCHEMAS = new Set(["SCH_3101278_31100_13006", "SCH_3701250_37102_13006"]);
 const FACE = 14;
 const VERTICES = 45;
 const SWEPT_SURF = 67;
@@ -57,7 +57,9 @@ function readSection(read, index) {
 }
 
 function readRuledSweeps(part, brep) {
-  const reader = nativeReader(part, brep, SCHEMA, LAYOUTS);
+  const schema = brep.parsed.header?.schema;
+  if (!SCHEMAS.has(schema)) return null;
+  const reader = nativeReader(part, brep, schema, LAYOUTS);
   if (!reader) return null;
   const { read, nodes } = reader;
   const sweeps = new Map();
