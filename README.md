@@ -47,3 +47,5 @@ For a unique-edge-count mismatch, each solid's `edge_types` field gives its edge
 The [2011 through-hole fixture](tests/fixtures/sw2011-through-hole/README.md) exercises an OLE compound part through the same byte API. CI compares its export with both the original 2011 STEP and the 2022 reference for the same controlled geometry.
 
 The verifier converts STEP length units to millimetres before comparison. An inch-encoded reference for the 20 mm cube passes at the same tolerances. A one-inch cube has a side length of 25.4 mm and fails the comparison against that part.
+
+The **Verify geometry** workflow also checks both complete pinned corpora on Ubuntu. The run's `paired-step-SW2011` and `paired-step-SW2022` artifacts contain the individual bounds, volume, topology and Boolean difference measurements. Inspect the report for a failed comparison to identify the fixture and its measured deltas.
