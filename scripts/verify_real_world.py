@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 import subprocess
@@ -12,9 +13,11 @@ from urllib.parse import unquote, urlparse
 from urllib.request import urlopen
 
 if __package__:
+    from .shell_checks import shell_summaries_match
     from .verify_multiple_solids import compare_multiple_steps
     from .verify_pair import ROOT, compare_steps
 else:
+    from shell_checks import shell_summaries_match
     from verify_multiple_solids import compare_multiple_steps
     from verify_pair import ROOT, compare_steps
 
@@ -118,22 +121,71 @@ def measure(engine, native, reference, *, multi_solid=False, native_periodic=Fal
         return {**evidence, "status": "match" if result["passed"] else "mismatch", "comparison": result}
 
 
-def passes_topology_and_distance(result):
-    if "error" in result:
+def extended_bodies(result):
+    if result.get("scope") != "multi-solid":
+        return [result]
+    count = result["reference_solid_count"]
+    rows = result["extended_comparisons"]
+    if (count <= 0 or result["export_solid_count"] != count or len(rows) != count
+            or result["unmatched_export"] != [] or result["unmatched_reference"] != []):
+        return []
+    pairing = [{"export": row["export"], "reference": row["reference"]} for row in rows]
+    indices = set(range(1, count + 1))
+    if pairing != result["matched"] or any({pair[side] for pair in pairing} != indices
+                                           for side in ("export", "reference")):
+        return []
+    legacy = result["comparisons"]
+    if any(row["export"] not in indices or row["reference"] not in indices for row in legacy):
+        return []
+    legacy_matches = {(row["export"], row["reference"]) for row in legacy if row["comparison"]["passed"] is True}
+    if any((row["export"], row["reference"]) not in legacy_matches for row in pairing):
+        return []
+    return [row["comparison"] for row in rows]
+
+
+def passes_extended_body(body, require_geometry_types):
+    if "error" in body:
         return False
-    if result.get("scope") == "multi-solid":
-        if result["unmatched_export"] or result["unmatched_reference"]:
+    graph = body["brep_topology"]
+    shell = body["shell_topology"]
+    if (graph["isomorphic"] is not True or graph["export_node_counts"] != graph["reference_node_counts"]
+            or shell["passed"] is not True or not shell_summaries_match(shell["export"], shell["reference"])):
+        return False
+    if require_geometry_types or "geometry_types" in body:
+        types = body["geometry_types"]
+        if types["isomorphic"] is not True or types["export"] != types["reference"]:
             return False
-        bodies = [row["comparison"] for row in result.get("extended_comparisons", [])]
-    else:
-        bodies = [result]
-    return bool(bodies) and all(
-        body.get("brep_topology", {}).get("isomorphic")
-        and body.get("shell_topology", {}).get("passed")
-        and body.get("geometry_types", {"isomorphic": True})["isomorphic"]
-        and body["surface_distance"]["max_mm"] <= body["surface_distance"]["limit_mm"]
-        for body in bodies
-    )
+    distance = body["surface_distance"]
+    bounds = body["reference"]["bounds_mm"]
+    if len(bounds) != 6:
+        return False
+    diagonal = math.dist(bounds[:3], bounds[3:])
+    limit_percent = EXTENDED_CHECKS["surface_distance_limit_percent"]
+    limit = diagonal * (limit_percent / 100)
+    directions = (distance["export_to_reference_mm"], distance["reference_to_export_mm"])
+    return (math.isfinite(diagonal) and diagonal > 0
+            and distance["limit_percent_of_reference_diagonal"] == limit_percent
+            and math.isclose(distance["limit_mm"], limit, rel_tol=1e-12)
+            and all(math.isfinite(value) and 0 <= value <= limit for value in directions)
+            and distance["max_mm"] == max(directions))
+
+
+def passes_topology_and_distance(result, *, require_geometry_types=False):
+    try:
+        if "error" in result:
+            return False
+        bodies = extended_bodies(result)
+        return bool(bodies) and all(passes_extended_body(body, require_geometry_types) for body in bodies)
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
+        return False
+
+
+def case_identity(case):
+    return {
+        "fixture": case["id"],
+        "native_solidworks_year": case["native_solidworks_year"],
+        "source_sha256": {role: case[role]["sha256"] for role in ("native", "step")},
+    }
 
 
 def load_manifest(path):
@@ -151,18 +203,48 @@ def load_manifest(path):
     return {**manifest, "pairs": cases, "sources": [part["source"] for part in parts]}
 
 
-def passes_extended_target(report, expected=None):
-    target = report.get("extended_target")
-    if not target or report.get("unavailable_sources", 0):
+def passes_extended_target(report, expected=None, *, manifest, typed_cases=()):
+    try:
+        target = report["extended_target"]
+        if report.get("unavailable_sources", 0) or report["extended_checks"] != EXTENDED_CHECKS:
+            return False
+        required = target["matches"]
+        if (target["surface_distance_limit_percent"] != EXTENDED_CHECKS["surface_distance_limit_percent"]
+                or (expected is not None and required != expected)):
+            return False
+        rows = report["cases"]
+        by_id = {row["fixture"]: row for row in rows}
+        if not len(by_id) == len(rows) == report["total"] == required or required <= 0:
+            return False
+        declared_typed = set(report.get("typed_cases", []))
+        if not set(typed_cases) <= declared_typed <= by_id.keys():
+            return False
+        pinned = {case["id"]: case for case in manifest["pairs"]}
+        if (len(pinned) != len(manifest["pairs"]) or pinned.keys() != by_id.keys()
+                or target != manifest["extended_target"]):
+            return False
+        for fixture, case in pinned.items():
+            row = by_id[fixture]
+            if any(row[key] != value for key, value in case_identity(case).items()):
+                return False
+            comparison = row["engines"]["project"]["comparison"]
+            is_multi = comparison.get("scope") == "multi-solid"
+            if is_multi != (case.get("comparison") == "multi-solid"):
+                return False
+            if "published_solids" in case:
+                count = case["published_solids"]
+                if row.get("published_solids") != count or comparison["reference_solid_count"] != count:
+                    return False
+        for fixture, row in by_id.items():
+            project = row["engines"]["project"]
+            if (project["status"] not in ("match", "mismatch")
+                    or project["topology_distance_passed"] is not True
+                    or not passes_topology_and_distance(project["comparison"],
+                                                       require_geometry_types=fixture in declared_typed)):
+                return False
+        return True
+    except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
         return False
-    limit = report.get("extended_checks", {}).get("surface_distance_limit_percent")
-    required = target["matches"]
-    if expected is not None and required != expected:
-        return False
-    rows = report["cases"]
-    return (limit == target["surface_distance_limit_percent"]
-            and len(rows) == report["total"] == required
-            and all(row["engines"]["project"]["topology_distance_passed"] for row in rows))
 
 
 def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
@@ -193,8 +275,11 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
             }
         if extended:
             for result in results.values():
-                result["topology_distance_passed"] = passes_topology_and_distance(result.get("comparison", {}))
+                result["topology_distance_passed"] = passes_topology_and_distance(
+                    result.get("comparison", {}), require_geometry_types=identifier in typed_cases)
         row = {"fixture": identifier, "native_solidworks_year": case["native_solidworks_year"], "engines": results}
+        if frozen:
+            row.update(case_identity(case))
         if "published_solids" in case:
             row["published_solids"] = case["published_solids"]
         cases.append(row)
@@ -227,7 +312,7 @@ def verify(source, manifest, *, fetch=False, extended=False, typed_cases=()):
             for engine in ENGINES
         }
         if "extended_target" in manifest:
-            report["extended_target_passed"] = passes_extended_target(report)
+            report["extended_target_passed"] = passes_extended_target(report, manifest=manifest, typed_cases=typed_cases)
     elif "target" in manifest:
         recoveries = [
             case["fixture"] for case in cases
@@ -269,7 +354,8 @@ if __name__ == "__main__":
     if (required_cases or args.require_extended_target is not None) and not args.check_extended:
         parser.error("Extended case and target gates require --check-extended")
     try:
-        report = verify(args.source, load_manifest(args.manifest), fetch=args.fetch_public,
+        manifest = load_manifest(args.manifest)
+        report = verify(args.source, manifest, fetch=args.fetch_public,
                         extended=args.check_extended, typed_cases=args.require_typed_case)
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     except (OSError, KeyError, ValueError) as error:
@@ -284,6 +370,7 @@ if __name__ == "__main__":
         if failed:
             parser.exit(1, f"Extended topology or distance failed: {', '.join(failed)}\n")
     required = args.require_extended_target
-    if required is not None and not passes_extended_target(report, expected=required):
+    if required is not None and not passes_extended_target(
+            report, expected=required, manifest=manifest, typed_cases=args.require_typed_case):
         matches = report["topology_distance_matches"]["project"]
         parser.exit(1, f"Extended cohort target failed: {matches}/{report['total']} cases passed, {required} required.\n")

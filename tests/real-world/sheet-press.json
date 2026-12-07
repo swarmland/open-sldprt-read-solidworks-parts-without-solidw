@@ -116,7 +116,8 @@
         "osf_version_record": "https://api.osf.io/v2/files/63eb1ac2cb544b04289e5eff/versions/1/",
         "sha256": "cb40639d50dccf81331e797520973a77b8d10926f16361f1394a9c1882dda7b5"
       },
-      "comparison": "multi-solid"
+      "comparison": "multi-solid",
+      "published_solids": 4
     },
     {
       "id": "Upper_Steel_Platen",

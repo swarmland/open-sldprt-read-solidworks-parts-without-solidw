@@ -1,3 +1,4 @@
+from copy import deepcopy
 import hashlib
 from pathlib import Path
 import sys
@@ -6,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.verify_pair import ROOT
-from scripts.verify_real_world import ENGINES, load_manifest, measure, passes_extended_target, passes_topology_and_distance, pinned_public_url, verified_asset, verify
+from scripts.verify_real_world import ENGINES, EXTENDED_CHECKS, load_manifest, measure, passes_extended_target, passes_topology_and_distance, pinned_public_url, verified_asset, verify
 
 
 CUBE = ROOT / "tests/fixtures/sw2022-cube/model.SLDPRT"
@@ -88,23 +89,102 @@ class RealWorldRunnerTest(unittest.TestCase):
         self.assertFalse(pinned_public_url("https://example.com/download/body.SLDPRT"))
 
 
-    def test_extended_target_requires_every_row_and_original_distance(self):
-        row = {"engines": {"project": {"topology_distance_passed": True}}}
+    def test_extended_target_requires_pinned_cases_and_measured_geometry(self):
+        manifest = load_manifest(ROOT / "tests/real-world/cohort-24.json")
+        project = measure("project", CUBE, CUBE.with_suffix(".step"), extended=True, typed=True)
+        project["topology_distance_passed"] = True
+        cases = []
+        for case in manifest["pairs"]:
+            case_project = deepcopy(project)
+            if case.get("comparison") == "multi-solid":
+                count = case.get("published_solids", 2)
+                matched = [{"export": index, "reference": index} for index in range(1, count + 1)]
+                case_project["comparison"] = {
+                    "scope": "multi-solid",
+                    "export_solid_count": count,
+                    "reference_solid_count": count,
+                    "matched": matched,
+                    "comparisons": [{**pair, "comparison": project["comparison"]} for pair in matched],
+                    "unmatched_export": [],
+                    "unmatched_reference": [],
+                    "extended_comparisons": [{**pair, "comparison": project["comparison"]} for pair in matched],
+                }
+            cases.append({
+                "fixture": case["id"], "native_solidworks_year": case["native_solidworks_year"],
+                "source_sha256": {role: case[role]["sha256"] for role in ("native", "step")},
+                "engines": {"project": case_project},
+            })
+            if "published_solids" in case:
+                cases[-1]["published_solids"] = case["published_solids"]
         report = {
-            "extended_target": {"matches": 24, "surface_distance_limit_percent": 0.05},
-            "extended_checks": {"surface_distance_limit_percent": 0.05},
+            "extended_target": manifest["extended_target"],
+            "extended_checks": EXTENDED_CHECKS,
             "total": 24,
             "unavailable_sources": 0,
-            "cases": [row] * 24,
+            "typed_cases": [manifest["pairs"][0]["id"]],
+            "cases": cases,
         }
-        self.assertTrue(passes_extended_target(report))
-        smaller = {**report, "total": 23, "cases": [row] * 23,
-                   "extended_target": {**report["extended_target"], "matches": 23}}
-        self.assertFalse(passes_extended_target(smaller, expected=24))
-        self.assertFalse(passes_extended_target({**report, "unavailable_sources": 1}))
-        self.assertFalse(passes_extended_target({**report, "cases": [row] * 23}))
-        failing_row = {"engines": {"project": {"topology_distance_passed": False}}}
-        self.assertFalse(passes_extended_target({**report, "cases": [row] * 23 + [failing_row]}))
-        self.assertFalse(passes_extended_target({
-            **report, "extended_checks": {"surface_distance_limit_percent": 0.1},
-        }))
+
+        def passes(value):
+            return passes_extended_target(value, expected=24, manifest=manifest,
+                                          typed_cases=report["typed_cases"])
+
+        self.assertTrue(passes(report))
+        self.assertFalse(passes({**report, "unavailable_sources": 1}))
+        self.assertFalse(passes({**report, "cases": report["cases"][:-1]}))
+        self.assertFalse(passes({**report, "cases": [*report["cases"][:-1], report["cases"][0]]}))
+        self.assertFalse(passes({**report, "extended_checks": {**EXTENDED_CHECKS, "surface_distance_limit_percent": 0.1}}))
+        self.assertFalse(passes({key: value for key, value in report.items() if key != "typed_cases"}))
+        for field, wrong in (("fixture", "substitute"), ("native_solidworks_year", 2017),
+                             ("source_sha256", {"native": "wrong", "step": "wrong"})):
+            with self.subTest(field=field):
+                altered = deepcopy(report)
+                altered["cases"][0][field] = wrong
+                self.assertFalse(passes(altered))
+        for key in ("brep_topology", "shell_topology", "geometry_types"):
+            with self.subTest(measurement=key):
+                altered = deepcopy(report)
+                altered["cases"][0]["engines"]["project"]["comparison"].pop(key)
+                self.assertFalse(passes(altered))
+        altered = deepcopy(report)
+        distance = altered["cases"][0]["engines"]["project"]["comparison"]["surface_distance"]
+        distance["reference_to_export_mm"] = distance["limit_mm"] * 2
+        self.assertFalse(passes(altered))
+        altered["cases"][0]["engines"]["project"]["comparison"] = []
+        self.assertFalse(passes(altered))
+
+        altered = deepcopy(report)
+        altered["cases"][0]["engines"]["project"]["comparison"]["shell_topology"]["export"]["shells"][0]["closed"] = False
+        self.assertFalse(passes(altered))
+
+        altered = deepcopy(report)
+        row = next(row for row in altered["cases"] if row["fixture"] == "Sheet_Mold_Frame")
+        shortened = row["engines"]["project"]["comparison"]
+        for key in ("matched", "comparisons", "extended_comparisons"):
+            shortened[key].pop()
+        shortened.update(export_solid_count=3, reference_solid_count=3)
+        row["published_solids"] = 3
+        self.assertFalse(passes(altered))
+
+    def test_extended_multi_solid_evidence_covers_the_whole_pairing(self):
+        solid = measure("project", CUBE, CUBE.with_suffix(".step"), extended=True)["comparison"]
+        matched = [{"export": 1, "reference": 2}, {"export": 2, "reference": 1}]
+        report = {
+            "scope": "multi-solid",
+            "export_solid_count": 2,
+            "reference_solid_count": 2,
+            "matched": matched,
+            "comparisons": [{**pair, "comparison": solid} for pair in matched],
+            "unmatched_export": [],
+            "unmatched_reference": [],
+            "extended_comparisons": [{**pair, "comparison": solid} for pair in matched],
+        }
+        self.assertTrue(passes_topology_and_distance(report))
+        self.assertFalse(passes_topology_and_distance({**report, "extended_comparisons": report["extended_comparisons"][:1]}))
+        duplicated = [report["extended_comparisons"][0]] * 2
+        self.assertFalse(passes_topology_and_distance({**report, "extended_comparisons": duplicated}))
+        self.assertFalse(passes_topology_and_distance({**report, "unmatched_export": [2]}))
+        forged_pair = {"export": 1, "reference": 1}
+        altered = {**report, "matched": [forged_pair], "export_solid_count": 1, "reference_solid_count": 1,
+                   "extended_comparisons": [{**forged_pair, "comparison": solid}]}
+        self.assertFalse(passes_topology_and_distance(altered))

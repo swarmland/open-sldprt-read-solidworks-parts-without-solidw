@@ -88,6 +88,8 @@ The [24-pair manifest](../tests/real-world/cohort-24.json) keeps the original tw
 
 The `real-world-24-baseline` artifact reports every case and its independent exporter outcomes. The expanded gate requires every one of the 24 published pairs to pass exact topology, closed shell and the 0.05% sampled distance limit. Any missing or failing case fails the gate while the artifact retains all measured results. Run the extended command with `--manifest tests/real-world/cohort-24.json --fetch-public --require-extended-target 24`. All source CAD assets retain their original licenses in their external archives.
 
+Each frozen report row includes the expected hashes for both source assets. The gate checks the row identity and saved release against the pinned manifest and requires one measurement for each solid in a complete one-to-one pairing. It evaluates the recorded graph and shell results, the required geometry-type results, and both measured distance directions against the reference bounds and the 0.05% limit.
+
 ### Bounded 2023 cylinder and torus patches
 
 The optional decoder handles opposing bounded analytic patches in the SolidWorks 2023 native layout. Raw shell body pointers distinguish faces whose display IDs repeat across different solids. The decoder verifies the cylinder and torus frames, the opposing trim arcs and their oriented chart bounds. It retains the bounded negative-radial side as one face while the other analytic patches use the normal splitter.

@@ -124,6 +124,14 @@ def inspect_shell(shell):
     }
 
 
+def shell_summaries_match(actual, expected):
+    return bool(actual["shells"]) and actual == expected and not actual["vertices_shared_between_shells"] and all(
+        shell["closed"] and shell["oriented"] and shell["connected"]
+        and shell["open_wires"] == 0 and shell["invalid_ordinary_edges"] == 0 and shell["invalid_vertex_links"] == 0
+        for shell in actual["shells"]
+    )
+
+
 def compare_shells(exported, reference):
     def inspect(shape):
         records = []
@@ -144,9 +152,4 @@ def compare_shells(exported, reference):
 
     actual = inspect(exported)
     expected = inspect(reference)
-    passed = bool(actual["shells"]) and actual == expected and not actual["vertices_shared_between_shells"] and all(
-        shell["closed"] and shell["oriented"] and shell["connected"]
-        and shell["open_wires"] == 0 and shell["invalid_ordinary_edges"] == 0 and shell["invalid_vertex_links"] == 0
-        for shell in actual["shells"]
-    )
-    return {"passed": passed, "export": actual, "reference": expected}
+    return {"passed": shell_summaries_match(actual, expected), "export": actual, "reference": expected}
