@@ -13,6 +13,7 @@ class CorpusSummaryTest(unittest.TestCase):
                     "bounds_delta_mm": [0, 0, 0, 0, 0, -2e-9],
                     "volume_delta_mm3": 3e-9,
                     "surface_area_delta_percent": 0,
+                    "shell_topology": {"passed": True},
                     "surface_distance": {"max_percent_of_reference_diagonal": 0},
                     "export": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
                     "reference": {"counts": {"faces": 6, "edges": 12, "vertices": 8}},
@@ -32,6 +33,7 @@ class CorpusSummaryTest(unittest.TestCase):
         self.assertIn("Matching face counts: 24/24", summary)
         self.assertIn("Matching edge counts: 24/24", summary)
         self.assertIn("Matching vertex counts: 24/24", summary)
+        self.assertIn("Matching closed shells and edge incidence: 24/24", summary)
         self.assertIn("Largest absolute relative surface area delta: 0.125%", summary)
         self.assertIn("Largest sampled symmetric Hausdorff distance: 0.004%", summary)
 

@@ -65,6 +65,7 @@ def summarize(report, release):
     distances = [result["surface_distance"]["max_percent_of_reference_diagonal"] for result in results]
     if not all(math.isfinite(distance) and distance >= 0 for distance in distances):
         raise ValueError(f"{release} report contains an invalid sampled surface distance")
+    shell_matches = sum(result["shell_topology"]["passed"] for result in results)
     total = len(expected)
     return "\n".join((
         f"### {release} STEP comparison",
@@ -75,6 +76,7 @@ def summarize(report, release):
         f"- Matching face counts: {faces}/{total}",
         f"- Matching edge counts: {edges}/{total}",
         f"- Matching vertex counts: {vertices}/{total}",
+        f"- Matching closed shells and edge incidence: {shell_matches}/{total}",
         f"- Largest absolute relative surface area delta: {max(area_deltas):.6g}%",
         f"- Largest sampled symmetric Hausdorff distance: {max(distances):.6g}% of reference diagonal",
     ))
