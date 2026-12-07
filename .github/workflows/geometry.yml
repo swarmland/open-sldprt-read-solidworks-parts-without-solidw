@@ -87,7 +87,7 @@ jobs:
         env:
           RELEASE: ${{ matrix.release }}
         run: |
-          python scripts/verify_corpus.py --check-surface-area --check-vertices --check-surface-distance --check-shells --check-export-schema --check-topology "controlled-corpus/test files new/$RELEASE" > "$RELEASE.json"
+          python scripts/verify_corpus.py --check-surface-area --check-vertices --check-surface-distance --check-shells --check-export-schema --check-topology --check-units "controlled-corpus/test files new/$RELEASE" > "$RELEASE.json"
           python scripts/summarize_corpus.py "$RELEASE" "$RELEASE.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Check cylindrical surfaces and two-bore revisions
         env:
