@@ -10,8 +10,8 @@ FIXTURES = ROOT / "tests/fixtures"
 BORE = FIXTURES / "sw2022-through-hole/model.SLDPRT"
 
 
-def verify(native, reference):
-    run = subprocess.run([sys.executable, ROOT / "scripts/verify_pair.py", native, reference],
+def verify(native, reference, *options):
+    run = subprocess.run([sys.executable, ROOT / "scripts/verify_pair.py", *options, native, reference],
                          capture_output=True, text=True)
     return run.returncode, json.loads(run.stdout)
 
