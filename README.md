@@ -20,7 +20,7 @@ const part = fs.readFileSync("model.SLDPRT");
 fs.writeFileSync("model.step", exportStep(part));
 ```
 
-The native geometry reader and STEP writer come from the pinned Apache-2.0 dependency [solidworks-converters](https://github.com/blussyya/solidworks-converters/tree/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16). Its LICENSE and NOTICE accompany the package. The paired regression currently covers eleven SolidWorks 2022 parts, including a translated cube, a block with a cylindrical through-hole, an open shell, a cone, a spline loft, a cube with a split face, a torus, a sphere, and blocks with rounded and chamfered edges.
+The native geometry reader and STEP writer come from the pinned Apache-2.0 dependency [solidworks-converters](https://github.com/blussyya/solidworks-converters/tree/78cfd940ba053f0b80a72e3d2d9ac92e14a0fc16). Its LICENSE and NOTICE accompany the package. The paired regression currently covers twelve SolidWorks 2022 parts, including a translated cube, a block with a cylindrical through-hole, an open shell, a cone, a spline loft, a cube with a split face, a torus, a sphere, crossed cylinders, and blocks with rounded and chamfered edges.
 
 Run `npm test` for the byte-input API and follow the [fixture instructions](tests/fixtures/sw2022-cube/README.md) to verify the exported solid against the SolidWorks STEP reference.
 
@@ -40,7 +40,7 @@ For byte offsets, field meanings, and examples from the fixtures, see the [Solid
 
 To review an entire local corpus, run `python scripts/verify_corpus.py tests/fixtures`. Each immediate subdirectory is one case and must contain `model.SLDPRT` and `model.step`. The report retains every pair's deltas and distinguishes mismatches (exit 1) from processing errors (exit 2). It continues after either and exits 0 when every pair passes.
 
-For the broader survey, point the command at `test files new/SW2022` in a local checkout of the [controlled corpus at revision 2ffa194](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2022). On Darwin arm64 with the pinned verification dependency, 23 of 24 SW2022 pairs and 24 of 25 SW2011 pairs passed. The whole-sphere exports preserve the two hemispheres and match the seven unique edges that Open CASCADE imports from each reference. The crossed-cylinder pair in each release has an exported-minus-reference volume delta of about −0.000175 mm³, outside the 1e-6 mm³ tolerance.
+For the broader survey, point the command at `test files new/SW2022` in a local checkout of the [controlled corpus at revision 2ffa194](https://github.com/blussyya/sldprt-research-dump/tree/2ffa1943ee860ac62010624523811fef06c4d0b5/test%20files%20new/SW2022). On Darwin arm64 with the pinned verification dependency, all 24 SW2022 pairs and all 25 SW2011 pairs passed. The whole spheres have seven imported edges in each release. The crossed-cylinder exports use exact rational cubic arcs for the short ellipse trims, which reproduce the reference volume within the original 1e-6 mm³ tolerance.
 
 For a unique-edge-count mismatch, each solid's `edge_types` field gives its edge counts by Open CASCADE curve type. The `degenerate` category includes collapsed edges at surface poles. Each count describes the topology after STEP import.
 

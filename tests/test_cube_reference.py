@@ -297,3 +297,13 @@ class SphereTest(CubeReferenceTest):
         "model.SLDPRT": "03b72028c5a3169a2af63cb3da896f5df1546641f6a660f583d27e39431a36a1",
         "model.step": "8997139d676a549ba1562e30c218395a5e4ccf1b8681ac58903b515153a4826b",
     }
+
+
+class CrossedCylindersTest(CubeReferenceTest):
+    fixture = FIXTURES / "sw2022-crossed-cylinders"
+    # Volume is the independently measured OCCT property of the paired STEP.
+    expected = ((-10, -5, -10, 10, 5, 10), 2474.926181057216, [1, 12, 24])
+    digests = {
+        "model.SLDPRT": "eeb0d04faa29c60272e987b93fce54fc9694e6f335589cc115fb25b760a51a53",
+        "model.step": "7f8225ead7b914f49ec2f50942032b7a67afab7ee29c3d093f4aefa47de7cb37",
+    }
