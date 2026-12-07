@@ -10,13 +10,24 @@ ROOT = Path(__file__).resolve().parents[1]
 BORE = ROOT / "tests/fixtures/sw2022-through-hole"
 
 
-def run_corpus(root):
-    run = subprocess.run([sys.executable, ROOT / "scripts/verify_corpus.py", root],
+def run_corpus(root, *options):
+    run = subprocess.run([sys.executable, ROOT / "scripts/verify_corpus.py", *options, root],
                          text=True, capture_output=True)
     return run.returncode, json.loads(run.stdout)
 
 
 class CorpusVerificationTest(unittest.TestCase):
+    def test_forwards_area_option_to_each_pair(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copytree(BORE, root / "c-match")
+            code, report = run_corpus(root, "--check-surface-area")
+            self.assertEqual(code, 0, report)
+            comparison = report["cases"][0]["result"]
+            self.assertGreater(comparison["reference"]["surface_area_mm2"], 0)
+            self.assertLessEqual(abs(comparison["surface_area_delta_percent"]), 0.5)
+            self.assertEqual(comparison["export"]["counts"]["edges"], comparison["reference"]["counts"]["edges"])
+
     def test_empty_and_mixed_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

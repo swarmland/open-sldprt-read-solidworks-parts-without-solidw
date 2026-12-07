@@ -31,6 +31,7 @@ from OCP.TopTools import TopTools_IndexedMapOfShape
 ROOT = Path(__file__).resolve().parents[1]
 LENGTH_TOL_MM = 1e-6
 VOLUME_TOL_MM3 = 1e-6
+SURFACE_AREA_TOL_PERCENT = 0.5
 
 
 def components(container):
@@ -106,6 +107,15 @@ def volume(shape):
     properties = GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, properties)
     return properties.Mass()
+
+
+def surface_area(shape):
+    properties = GProp_GProps()
+    BRepGProp.SurfaceProperties_s(shape, properties, Eps=1e-7, SkipShared=True)
+    area = properties.Mass()
+    if not math.isfinite(area) or area <= 0:
+        raise ValueError("Expected a finite, positive solid surface area")
+    return area
 
 
 def properties(shape):
@@ -211,7 +221,8 @@ def material_probes(shapes, coordinates):
     return results
 
 
-def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False, probes=()):
+def compare(native, reference, *, allow_reference_wireframe=False, preserve_trimmed_cylinders=False,
+            probes=(), check_surface_area=False):
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "converted.step"
         with native.open("rb") as source, output.open("wb") as target:
@@ -239,6 +250,19 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
         "bounds_delta_mm": bounds_delta, "volume_delta_mm3": volume_delta,
         "tolerances": {"length_mm": LENGTH_TOL_MM, "volume_mm3": VOLUME_TOL_MM3, "counts": 0},
     }
+    area_matches = True
+    if check_surface_area:
+        actual_area = surface_area(actual_shape)
+        reference_area = surface_area(expected_shape)
+        actual["surface_area_mm2"] = actual_area
+        expected["surface_area_mm2"] = reference_area
+        area_delta = actual_area - reference_area
+        area_delta_percent = 100 * (area_delta / reference_area)
+        report["surface_area_delta_mm2"] = area_delta
+        report["surface_area_delta_percent"] = area_delta_percent
+        report["tolerances"]["surface_area_percent"] = SURFACE_AREA_TOL_PERCENT
+        area_tolerance = reference_area * (SURFACE_AREA_TOL_PERCENT / 100)
+        area_matches = reference_area - area_tolerance <= actual_area <= reference_area + area_tolerance
     if allow_reference_wireframe:
         report["comparison_scope"] = "export against the sole reference solid"
         report["omitted_reference_components"] = omitted
@@ -261,6 +285,7 @@ def compare(native, reference, *, allow_reference_wireframe=False, preserve_trim
             all(abs(d) <= LENGTH_TOL_MM for d in bounds_delta)
             and all(abs(d) <= VOLUME_TOL_MM3 for d in (volume_delta, report["extra_mm3"], report["missing_mm3"]))
             and actual["counts"] == expected["counts"]
+            and area_matches
         )
     return report
 
@@ -275,6 +300,8 @@ if __name__ == "__main__":
                         help="Request preservation of bounded cylindrical patches in the native export")
     parser.add_argument("--probe-mm", action="append", nargs=3, type=float, metavar=("X", "Y", "Z"),
                         help="Record occupancy at this model-space point, in millimetres (repeatable)")
+    parser.add_argument("--check-surface-area", action="store_true",
+                        help=f"Require surface area within {SURFACE_AREA_TOL_PERCENT:g}% of the reference")
     args = parser.parse_args()
     # OCCT writes parser diagnostics directly to file descriptor 1.
     # Reserve the original stdout for the single JSON document.
@@ -283,7 +310,8 @@ if __name__ == "__main__":
         try:
             report = compare(args.native, args.reference,
                              allow_reference_wireframe=args.allow_reference_wireframe,
-                             preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm)
+                             preserve_trimmed_cylinders=args.preserve_trimmed_cylinders, probes=args.probe_mm,
+                             check_surface_area=args.check_surface_area)
             status = 2 if "error" in report else 0 if report["passed"] else 1
             payload = json.dumps(report, allow_nan=False)
         except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:

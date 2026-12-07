@@ -8,7 +8,7 @@ from pathlib import Path
 PAIR_VERIFIER = Path(__file__).resolve().with_name("verify_pair.py")
 
 
-def verify_directory(root):
+def verify_directory(root, *, check_surface_area=False):
     cases = []
     totals = {"match": 0, "mismatch": 0, "error": 0}
     try:
@@ -18,9 +18,10 @@ def verify_directory(root):
     except (OSError, ValueError) as error:
         return 2, {"passed": False, "error": str(error), "totals": totals, "cases": cases}
 
+    options = ["--check-surface-area"] if check_surface_area else []
     for folder in folders:
         run = subprocess.run(
-            [sys.executable, PAIR_VERIFIER, folder / "model.SLDPRT", folder / "model.step"],
+            [sys.executable, PAIR_VERIFIER, *options, folder / "model.SLDPRT", folder / "model.step"],
             stdout=subprocess.PIPE, text=True,
         )
         try:
@@ -39,6 +40,9 @@ def verify_directory(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    status, report = verify_directory(parser.parse_args().root)
+    parser.add_argument("--check-surface-area", action="store_true",
+                        help="Require surface area within 0.5% of each reference")
+    args = parser.parse_args()
+    status, report = verify_directory(args.root, check_surface_area=args.check_surface_area)
     print(json.dumps(report, indent=2))
     sys.exit(status)

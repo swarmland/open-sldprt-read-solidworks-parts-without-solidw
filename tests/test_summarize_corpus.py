@@ -12,8 +12,9 @@ class CorpusSummaryTest(unittest.TestCase):
                 "result": {
                     "bounds_delta_mm": [0, 0, 0, 0, 0, -2e-9],
                     "volume_delta_mm3": 3e-9,
-                    "export": {"counts": {"faces": 6}},
-                    "reference": {"counts": {"faces": 6}},
+                    "surface_area_delta_percent": 0,
+                    "export": {"counts": {"faces": 6, "edges": 12}},
+                    "reference": {"counts": {"faces": 6, "edges": 12}},
                 },
             }
             for name in RELEASE_FIXTURES["SW2022"]
@@ -21,11 +22,19 @@ class CorpusSummaryTest(unittest.TestCase):
 
     def test_summary_uses_absolute_deltas_and_all_face_counts(self):
         self.report["cases"][1]["result"]["volume_delta_mm3"] = -4e-9
+        self.report["cases"][1]["result"]["surface_area_delta_percent"] = -0.125
         summary = summarize(self.report, "SW2022")
         self.assertIn("Reviewed fixtures passing strict comparison: 24/24", summary)
         self.assertIn("delta: 2e-09 mm", summary)
         self.assertIn("delta: 4e-09 mm³", summary)
         self.assertIn("Matching face counts: 24/24", summary)
+        self.assertIn("Matching edge counts: 24/24", summary)
+        self.assertIn("Largest absolute relative surface area delta: 0.125%", summary)
+
+    def test_missing_area_measurement_fails(self):
+        self.report["cases"][0]["result"].pop("surface_area_delta_percent")
+        with self.assertRaisesRegex(KeyError, "surface_area_delta_percent"):
+            summarize(self.report, "SW2022")
 
     def test_missing_case_fails(self):
         self.report["cases"].pop()
